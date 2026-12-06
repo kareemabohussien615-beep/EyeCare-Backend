@@ -17,10 +17,6 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
 
         builder.Property(u => u.UserId).ValueGeneratedOnAdd();
 
-        builder.Property(u => u.FullName)
-            .IsRequired()
-            .HasMaxLength(150);
-
         builder.Property(u => u.Email)
             .IsRequired()
             .HasMaxLength(200);
@@ -50,7 +46,6 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             new User
             {
                 UserId = 1,
-                FullName = "Dr. Ahmed Ali",
                 Email = "ahmed.ali@eyecare.test",
                 PasswordHash = "demo-hash-001",
                 Role = "Doctor",
@@ -61,7 +56,6 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             new User
             {
                 UserId = 2,
-                FullName = "Dr. Mona Hassan",
                 Email = "mona.hassan@eyecare.test",
                 PasswordHash = "demo-hash-002",
                 Role = "Doctor",
@@ -72,7 +66,6 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             new User
             {
                 UserId = 3,
-                FullName = "Dr. Omar Samir",
                 Email = "omar.samir@eyecare.test",
                 PasswordHash = "demo-hash-003",
                 Role = "Doctor",
@@ -83,7 +76,6 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             new User
             {
                 UserId = 4,
-                FullName = "Dr. Sara Adel",
                 Email = "sara.adel@eyecare.test",
                 PasswordHash = "demo-hash-004",
                 Role = "Doctor",
@@ -94,7 +86,6 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             new User
             {
                 UserId = 5,
-                FullName = "Dr. Khaled Nabil",
                 Email = "khaled.nabil@eyecare.test",
                 PasswordHash = "demo-hash-005",
                 Role = "Doctor",
@@ -105,7 +96,6 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             new User
             {
                 UserId = 6,
-                FullName = "Dr. Heba Mostafa",
                 Email = "heba.mostafa@eyecare.test",
                 PasswordHash = "demo-hash-006",
                 Role = "Doctor",
@@ -116,7 +106,6 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             new User
             {
                 UserId = 7,
-                FullName = "Dr. Youssef Tarek",
                 Email = "youssef.tarek@eyecare.test",
                 PasswordHash = "demo-hash-007",
                 Role = "Doctor",
@@ -127,7 +116,6 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             new User
             {
                 UserId = 8,
-                FullName = "Dr. Nada Ibrahim",
                 Email = "nada.ibrahim@eyecare.test",
                 PasswordHash = "demo-hash-008",
                 Role = "Doctor",
@@ -138,7 +126,6 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             new User
             {
                 UserId = 9,
-                FullName = "Dr. Mahmoud Fathy",
                 Email = "mahmoud.fathy@eyecare.test",
                 PasswordHash = "demo-hash-009",
                 Role = "Doctor",
@@ -149,7 +136,6 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             new User
             {
                 UserId = 10,
-                FullName = "Dr. Rania Said",
                 Email = "rania.said@eyecare.test",
                 PasswordHash = "demo-hash-010",
                 Role = "Doctor",
@@ -160,7 +146,6 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             new User
             {
                 UserId = 11,
-                FullName = "Omar Khaled",
                 Email = "omar.khaled@eyecare.test",
                 PasswordHash = "demo-hash-011",
                 Role = "Patient",
@@ -171,7 +156,6 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             new User
             {
                 UserId = 12,
-                FullName = "Salma Mostafa",
                 Email = "salma.mostafa@eyecare.test",
                 PasswordHash = "demo-hash-012",
                 Role = "Patient",
@@ -182,7 +166,6 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             new User
             {
                 UserId = 13,
-                FullName = "Yousef Adel",
                 Email = "yousef.adel@eyecare.test",
                 PasswordHash = "demo-hash-013",
                 Role = "Patient",
@@ -193,7 +176,6 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             new User
             {
                 UserId = 14,
-                FullName = "Nour Hassan",
                 Email = "nour.hassan@eyecare.test",
                 PasswordHash = "demo-hash-014",
                 Role = "Patient",
@@ -204,7 +186,6 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             new User
             {
                 UserId = 15,
-                FullName = "Karim Tarek",
                 Email = "karim.tarek@eyecare.test",
                 PasswordHash = "demo-hash-015",
                 Role = "Patient",

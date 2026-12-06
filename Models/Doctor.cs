@@ -12,6 +12,8 @@ public class Doctor : BaseEntity
     /// <summary>Unique foreign key to the owning user account.</summary>
     public int UserId { get; set; }
 
+    public string FullName { get; set; } = string.Empty;
+
     public string LicenseNo { get; set; } = string.Empty;
 
     public string City { get; set; } = string.Empty;

@@ -17,6 +17,10 @@ public class PatientConfiguration : IEntityTypeConfiguration<Patient>
 
         builder.Property(p => p.PatientId).ValueGeneratedOnAdd();
 
+        builder.Property(p => p.FullName)
+            .IsRequired()
+            .HasMaxLength(150);
+
         builder.Property(p => p.Gender)
             .IsRequired()
             .HasMaxLength(20);
@@ -44,6 +48,7 @@ public class PatientConfiguration : IEntityTypeConfiguration<Patient>
             {
                 PatientId = 1,
                 UserId = 11,
+                FullName = "Omar Khaled",
                 Gender = "Female",
                 BirthDate = new DateOnly(1991, 4, 12),
                 Address = "12 Nile View Street, Cairo",
@@ -53,6 +58,7 @@ public class PatientConfiguration : IEntityTypeConfiguration<Patient>
             {
                 PatientId = 2,
                 UserId = 12,
+                FullName = "Salma Mostafa",
                 Gender = "Male",
                 BirthDate = new DateOnly(1985, 9, 3),
                 Address = "48 Garden City, Giza",
@@ -62,6 +68,7 @@ public class PatientConfiguration : IEntityTypeConfiguration<Patient>
             {
                 PatientId = 3,
                 UserId = 13,
+                FullName = "Yousef Adel",
                 Gender = "Female",
                 BirthDate = new DateOnly(1998, 1, 27),
                 Address = "7 Corniche Road, Alexandria",
@@ -71,6 +78,7 @@ public class PatientConfiguration : IEntityTypeConfiguration<Patient>
             {
                 PatientId = 4,
                 UserId = 14,
+                FullName = "Nour Hassan",
                 Gender = "Male",
                 BirthDate = new DateOnly(1979, 11, 15),
                 Address = "22 El Nasr Street, Cairo",
@@ -80,6 +88,7 @@ public class PatientConfiguration : IEntityTypeConfiguration<Patient>
             {
                 PatientId = 5,
                 UserId = 15,
+                FullName = "Karim Tarek",
                 Gender = "Female",
                 BirthDate = new DateOnly(2001, 6, 8),
                 Address = "9 University Avenue, Giza",
