@@ -5,23 +5,35 @@ namespace EyeCare.Api.Data;
 
 public class AppDbContext : DbContext
 {
-    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
+    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
+    {
+    }
 
-    public DbSet<Doctor> Doctors { get; set; }
+    public DbSet<User> Users => Set<User>();
+
+    public DbSet<Patient> Patients => Set<Patient>();
+
+    public DbSet<Doctor> Doctors => Set<Doctor>();
+
+    public DbSet<Specialization> Specializations => Set<Specialization>();
+
+    public DbSet<Appointment> Appointments => Set<Appointment>();
+
+    public DbSet<DoctorAvailability> DoctorAvailabilities => Set<DoctorAvailability>();
+
+    public DbSet<EyeImage> EyeImages => Set<EyeImage>();
+
+    public DbSet<AIResult> AIResults => Set<AIResult>();
+
+    public DbSet<DoctorReview> DoctorReviews => Set<DoctorReview>();
+
+    public DbSet<Prescription> Prescriptions => Set<Prescription>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<Doctor>().HasData(
-            new Doctor { Id = 1, Name = "Dr. Ahmed Ali", Specialty = "Retina" },
-            new Doctor { Id = 2, Name = "Dr. Mona Hassan", Specialty = "Cornea" },
-            new Doctor { Id = 3, Name = "Dr. Omar Samir", Specialty = "Glaucoma" },
-            new Doctor { Id = 4, Name = "Dr. Sara Adel", Specialty = "Cataract" },
-            new Doctor { Id = 5, Name = "Dr. Khaled Nabil", Specialty = "Pediatric Ophthalmology" },
-            new Doctor { Id = 6, Name = "Dr. Heba Mostafa", Specialty = "Retina" },
-            new Doctor { Id = 7, Name = "Dr. Youssef Tarek", Specialty = "Cornea" },
-            new Doctor { Id = 8, Name = "Dr. Nada Ibrahim", Specialty = "Glaucoma" },
-            new Doctor { Id = 9, Name = "Dr. Mahmoud Fathy", Specialty = "Cataract" },
-            new Doctor { Id = 10, Name = "Dr. Rania Said", Specialty = "General Ophthalmology" }
-        );
+        base.OnModelCreating(modelBuilder);
+
+        // Picks up every IEntityTypeConfiguration<T> in Data/Configurations.
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
     }
 }
