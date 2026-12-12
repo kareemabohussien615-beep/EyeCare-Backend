@@ -29,6 +29,30 @@ public class AppDbContext : DbContext
 
     public DbSet<Prescription> Prescriptions => Set<Prescription>();
 
+    public DbSet<Admin> Admins => Set<Admin>();
+
+    public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();
+
+    public DbSet<Notification> Notifications => Set<Notification>();
+
+    public DbSet<ActivityLog> ActivityLogs => Set<ActivityLog>();
+
+    public DbSet<SymptomCheck> SymptomChecks => Set<SymptomCheck>();
+
+    public DbSet<PrescriptionItem> PrescriptionItems => Set<PrescriptionItem>();
+
+    public DbSet<Pharmacy> Pharmacies => Set<Pharmacy>();
+
+    public DbSet<Pharmacist> Pharmacists => Set<Pharmacist>();
+
+    public DbSet<Medicine> Medicines => Set<Medicine>();
+
+    public DbSet<PharmacyMedicine> PharmacyMedicines => Set<PharmacyMedicine>();
+
+    public DbSet<MedicineOrder> MedicineOrders => Set<MedicineOrder>();
+
+    public DbSet<OrderItem> OrderItems => Set<OrderItem>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

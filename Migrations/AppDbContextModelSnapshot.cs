@@ -149,6 +149,97 @@ namespace EyeCare.Api.Migrations
                         });
                 });
 
+            modelBuilder.Entity("EyeCare.Api.Models.ActivityLog", b =>
+                {
+                    b.Property<int>("LogId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("LogId"));
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("LogId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("ActivityLogs");
+
+                    b.HasData(
+                        new
+                        {
+                            LogId = 1,
+                            Action = "Admin verified a pharmacy",
+                            CreatedAt = new DateTime(2026, 11, 2, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            UserId = 16
+                        },
+                        new
+                        {
+                            LogId = 2,
+                            Action = "Patient placed a medicine order",
+                            CreatedAt = new DateTime(2026, 11, 23, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            UserId = 11
+                        },
+                        new
+                        {
+                            LogId = 3,
+                            Action = "Pharmacist updated order status",
+                            CreatedAt = new DateTime(2026, 11, 24, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            UserId = 17
+                        });
+                });
+
+            modelBuilder.Entity("EyeCare.Api.Models.Admin", b =>
+                {
+                    b.Property<int>("AdminId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("AdminId"));
+
+                    b.Property<bool>("CanManageDoctors")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("CanManagePharmacies")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("CanManageUsers")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("CanMonitorActivity")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("AdminId");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("Admins");
+
+                    b.HasData(
+                        new
+                        {
+                            AdminId = 1,
+                            CanManageDoctors = true,
+                            CanManagePharmacies = true,
+                            CanManageUsers = true,
+                            CanMonitorActivity = true,
+                            UserId = 16
+                        });
+                });
+
             modelBuilder.Entity("EyeCare.Api.Models.Appointment", b =>
                 {
                     b.Property<int>("AppointmentId")
@@ -892,6 +983,291 @@ namespace EyeCare.Api.Migrations
                         });
                 });
 
+            modelBuilder.Entity("EyeCare.Api.Models.Medicine", b =>
+                {
+                    b.Property<int>("MedicineId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("MedicineId"));
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("DosageForm")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("RequiresPrescription")
+                        .HasColumnType("bit");
+
+                    b.HasKey("MedicineId");
+
+                    b.ToTable("Medicines");
+
+                    b.HasData(
+                        new
+                        {
+                            MedicineId = 1,
+                            Description = "Lubricant for dry eyes",
+                            DosageForm = "Eye Drops",
+                            Name = "Artificial Tears",
+                            RequiresPrescription = false
+                        },
+                        new
+                        {
+                            MedicineId = 2,
+                            Description = "Antibiotic for eye infections",
+                            DosageForm = "Eye Drops",
+                            Name = "Tobramycin",
+                            RequiresPrescription = true
+                        },
+                        new
+                        {
+                            MedicineId = 3,
+                            Description = "Relief for eye allergy",
+                            DosageForm = "Eye Drops",
+                            Name = "Olopatadine",
+                            RequiresPrescription = true
+                        });
+                });
+
+            modelBuilder.Entity("EyeCare.Api.Models.MedicineOrder", b =>
+                {
+                    b.Property<int>("OrderId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("OrderId"));
+
+                    b.Property<string>("DeliveryOption")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("OrderDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("PatientId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PharmacyId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("PrescriptionId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("TotalPrice")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.HasKey("OrderId");
+
+                    b.HasIndex("PatientId");
+
+                    b.HasIndex("PharmacyId");
+
+                    b.HasIndex("PrescriptionId");
+
+                    b.ToTable("MedicineOrders");
+
+                    b.HasData(
+                        new
+                        {
+                            OrderId = 1,
+                            DeliveryOption = "Delivery",
+                            OrderDate = new DateTime(2026, 11, 23, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            PatientId = 1,
+                            PharmacyId = 1,
+                            PrescriptionId = 1,
+                            Status = "Delivered",
+                            TotalPrice = 90m
+                        },
+                        new
+                        {
+                            OrderId = 2,
+                            DeliveryOption = "Pickup",
+                            OrderDate = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            PatientId = 5,
+                            PharmacyId = 1,
+                            Status = "Pending",
+                            TotalPrice = 45m
+                        },
+                        new
+                        {
+                            OrderId = 3,
+                            DeliveryOption = "Delivery",
+                            OrderDate = new DateTime(2026, 12, 3, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            PatientId = 4,
+                            PharmacyId = 1,
+                            PrescriptionId = 4,
+                            Status = "Pending",
+                            TotalPrice = 45m
+                        });
+                });
+
+            modelBuilder.Entity("EyeCare.Api.Models.Notification", b =>
+                {
+                    b.Property<int>("NotificationId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("NotificationId"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsRead")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("NotificationId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Notifications");
+
+                    b.HasData(
+                        new
+                        {
+                            NotificationId = 1,
+                            CreatedAt = new DateTime(2026, 11, 24, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            IsRead = true,
+                            Message = "Your medicine order has been delivered.",
+                            Title = "Order Delivered",
+                            UserId = 11
+                        },
+                        new
+                        {
+                            NotificationId = 2,
+                            CreatedAt = new DateTime(2026, 12, 3, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            IsRead = false,
+                            Message = "Your order is being prepared.",
+                            Title = "Order Received",
+                            UserId = 14
+                        },
+                        new
+                        {
+                            NotificationId = 3,
+                            CreatedAt = new DateTime(2026, 12, 5, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            IsRead = false,
+                            Message = "A patient booked an appointment with you.",
+                            Title = "New Appointment",
+                            UserId = 1
+                        });
+                });
+
+            modelBuilder.Entity("EyeCare.Api.Models.OrderItem", b =>
+                {
+                    b.Property<int>("OrderId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MedicineId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.HasKey("OrderId", "MedicineId");
+
+                    b.HasIndex("MedicineId");
+
+                    b.ToTable("OrderItems");
+
+                    b.HasData(
+                        new
+                        {
+                            OrderId = 1,
+                            MedicineId = 1,
+                            Quantity = 2,
+                            UnitPrice = 45m
+                        },
+                        new
+                        {
+                            OrderId = 2,
+                            MedicineId = 1,
+                            Quantity = 1,
+                            UnitPrice = 45m
+                        },
+                        new
+                        {
+                            OrderId = 3,
+                            MedicineId = 1,
+                            Quantity = 1,
+                            UnitPrice = 45m
+                        });
+                });
+
+            modelBuilder.Entity("EyeCare.Api.Models.PasswordResetToken", b =>
+                {
+                    b.Property<int>("TokenId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("TokenId"));
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("UsedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("TokenId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("PasswordResetTokens");
+
+                    b.HasData(
+                        new
+                        {
+                            TokenId = 1,
+                            ExpiresAt = new DateTime(2026, 11, 10, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            TokenHash = "test-token-hash-1",
+                            UsedAt = new DateTime(2026, 11, 9, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            UserId = 11
+                        },
+                        new
+                        {
+                            TokenId = 2,
+                            ExpiresAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            TokenHash = "test-token-hash-2",
+                            UserId = 12
+                        });
+                });
+
             modelBuilder.Entity("EyeCare.Api.Models.Patient", b =>
                 {
                     b.Property<int>("PatientId")
@@ -987,6 +1363,174 @@ namespace EyeCare.Api.Migrations
                         });
                 });
 
+            modelBuilder.Entity("EyeCare.Api.Models.Pharmacist", b =>
+                {
+                    b.Property<int>("PharmacistId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("PharmacistId"));
+
+                    b.Property<DateOnly>("HireDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("LicenseNo")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("PharmacyId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("PharmacistId");
+
+                    b.HasIndex("PharmacyId");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("Pharmacists");
+
+                    b.HasData(
+                        new
+                        {
+                            PharmacistId = 1,
+                            HireDate = new DateOnly(2025, 3, 1),
+                            LicenseNo = "PH-1001",
+                            PharmacyId = 1,
+                            UserId = 17
+                        });
+                });
+
+            modelBuilder.Entity("EyeCare.Api.Models.Pharmacy", b =>
+                {
+                    b.Property<int>("PharmacyId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("PharmacyId"));
+
+                    b.Property<bool>("DeliveryService")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Location")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Phone")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("VerificationStatus")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("WorkingHours")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("PharmacyId");
+
+                    b.ToTable("Pharmacies");
+
+                    b.HasData(
+                        new
+                        {
+                            PharmacyId = 1,
+                            DeliveryService = true,
+                            Location = "Shibin El Kom",
+                            Name = "El Ezaby Pharmacy",
+                            Phone = "01000000001",
+                            VerificationStatus = "Verified",
+                            WorkingHours = "24 Hours"
+                        },
+                        new
+                        {
+                            PharmacyId = 2,
+                            DeliveryService = true,
+                            Location = "Cairo",
+                            Name = "Seif Pharmacy",
+                            Phone = "01000000002",
+                            VerificationStatus = "Verified",
+                            WorkingHours = "9 AM - 12 AM"
+                        },
+                        new
+                        {
+                            PharmacyId = 3,
+                            DeliveryService = false,
+                            Location = "Tanta",
+                            Name = "El Shifa Pharmacy",
+                            Phone = "01000000003",
+                            VerificationStatus = "Pending",
+                            WorkingHours = "10 AM - 10 PM"
+                        });
+                });
+
+            modelBuilder.Entity("EyeCare.Api.Models.PharmacyMedicine", b =>
+                {
+                    b.Property<int>("PharmacyId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MedicineId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Availability")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("Price")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<int>("StockQuantity")
+                        .HasColumnType("int");
+
+                    b.HasKey("PharmacyId", "MedicineId");
+
+                    b.HasIndex("MedicineId");
+
+                    b.ToTable("PharmacyMedicines");
+
+                    b.HasData(
+                        new
+                        {
+                            PharmacyId = 1,
+                            MedicineId = 1,
+                            Availability = true,
+                            Price = 45m,
+                            StockQuantity = 50
+                        },
+                        new
+                        {
+                            PharmacyId = 1,
+                            MedicineId = 2,
+                            Availability = true,
+                            Price = 30m,
+                            StockQuantity = 20
+                        },
+                        new
+                        {
+                            PharmacyId = 2,
+                            MedicineId = 3,
+                            Availability = true,
+                            Price = 75m,
+                            StockQuantity = 15
+                        },
+                        new
+                        {
+                            PharmacyId = 3,
+                            MedicineId = 1,
+                            Availability = false,
+                            Price = 40m,
+                            StockQuantity = 0
+                        });
+                });
+
             modelBuilder.Entity("EyeCare.Api.Models.Prescription", b =>
                 {
                     b.Property<int>("PrescriptionId")
@@ -1058,6 +1602,73 @@ namespace EyeCare.Api.Migrations
                         });
                 });
 
+            modelBuilder.Entity("EyeCare.Api.Models.PrescriptionItem", b =>
+                {
+                    b.Property<int>("PrescriptionId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ItemNo")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Dosage")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Duration")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Frequency")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("MedicineName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("PrescriptionId", "ItemNo");
+
+                    b.ToTable("PrescriptionItems");
+
+                    b.HasData(
+                        new
+                        {
+                            PrescriptionId = 1,
+                            ItemNo = 1,
+                            Dosage = "1 drop",
+                            Duration = "2 weeks",
+                            Frequency = "4 times daily",
+                            MedicineName = "Artificial Tears"
+                        },
+                        new
+                        {
+                            PrescriptionId = 2,
+                            ItemNo = 1,
+                            Dosage = "1 drop",
+                            Duration = "1 month",
+                            Frequency = "Twice daily",
+                            MedicineName = "Timolol"
+                        },
+                        new
+                        {
+                            PrescriptionId = 3,
+                            ItemNo = 1,
+                            Dosage = "1 drop",
+                            Duration = "1 week",
+                            Frequency = "Twice daily",
+                            MedicineName = "Prednisolone"
+                        },
+                        new
+                        {
+                            PrescriptionId = 4,
+                            ItemNo = 1,
+                            Dosage = "1 drop",
+                            Duration = "Until surgery",
+                            Frequency = "As needed",
+                            MedicineName = "Artificial Tears"
+                        });
+                });
+
             modelBuilder.Entity("EyeCare.Api.Models.Specialization", b =>
                 {
                     b.Property<int>("SpecializationId")
@@ -1111,6 +1722,98 @@ namespace EyeCare.Api.Migrations
                         });
                 });
 
+            modelBuilder.Entity("EyeCare.Api.Models.SymptomCheck", b =>
+                {
+                    b.Property<int>("CheckId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CheckId"));
+
+                    b.Property<string>("Advice")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("AffectedEye")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CheckDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("Discharge")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("Itching")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("Pain")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("PatientId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("RecommendDoctor")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("Redness")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Summary")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("CheckId");
+
+                    b.HasIndex("PatientId");
+
+                    b.ToTable("SymptomChecks");
+
+                    b.HasData(
+                        new
+                        {
+                            CheckId = 1,
+                            Advice = "Avoid rubbing your eyes",
+                            AffectedEye = "Both",
+                            CheckDate = new DateTime(2026, 11, 20, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Discharge = false,
+                            Itching = true,
+                            Pain = false,
+                            PatientId = 1,
+                            RecommendDoctor = false,
+                            Redness = true,
+                            Summary = "Redness and itching"
+                        },
+                        new
+                        {
+                            CheckId = 2,
+                            Advice = "See an eye doctor soon",
+                            AffectedEye = "Left",
+                            CheckDate = new DateTime(2026, 11, 22, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Discharge = false,
+                            Itching = false,
+                            Pain = true,
+                            PatientId = 2,
+                            RecommendDoctor = true,
+                            Redness = true,
+                            Summary = "Painful red eye"
+                        },
+                        new
+                        {
+                            CheckId = 3,
+                            Advice = "Keep the eye clean and see a doctor",
+                            AffectedEye = "Right",
+                            CheckDate = new DateTime(2026, 11, 28, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Discharge = true,
+                            Itching = false,
+                            Pain = false,
+                            PatientId = 3,
+                            RecommendDoctor = true,
+                            Redness = true,
+                            Summary = "Redness with discharge"
+                        });
+                });
+
             modelBuilder.Entity("EyeCare.Api.Models.User", b =>
                 {
                     b.Property<int>("UserId")
@@ -1160,6 +1863,26 @@ namespace EyeCare.Api.Migrations
                         });
 
                     b.HasData(
+                        new
+                        {
+                            UserId = 16,
+                            CreatedAt = new DateTime(2026, 11, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Email = "admin@eyecare.test",
+                            IsActive = true,
+                            PasswordHash = "test-hash",
+                            Phone = "01000000016",
+                            Role = "Admin"
+                        },
+                        new
+                        {
+                            UserId = 17,
+                            CreatedAt = new DateTime(2026, 11, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Email = "pharmacist@eyecare.test",
+                            IsActive = true,
+                            PasswordHash = "test-hash",
+                            Phone = "01000000017",
+                            Role = "Pharmacist"
+                        },
                         new
                         {
                             UserId = 1,
@@ -1323,6 +2046,28 @@ namespace EyeCare.Api.Migrations
                     b.Navigation("EyeImage");
                 });
 
+            modelBuilder.Entity("EyeCare.Api.Models.ActivityLog", b =>
+                {
+                    b.HasOne("EyeCare.Api.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("EyeCare.Api.Models.Admin", b =>
+                {
+                    b.HasOne("EyeCare.Api.Models.User", "User")
+                        .WithOne()
+                        .HasForeignKey("EyeCare.Api.Models.Admin", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("EyeCare.Api.Models.Appointment", b =>
                 {
                     b.HasOne("EyeCare.Api.Models.Doctor", "Doctor")
@@ -1417,6 +2162,73 @@ namespace EyeCare.Api.Migrations
                     b.Navigation("Patient");
                 });
 
+            modelBuilder.Entity("EyeCare.Api.Models.MedicineOrder", b =>
+                {
+                    b.HasOne("EyeCare.Api.Models.Patient", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("EyeCare.Api.Models.Pharmacy", "Pharmacy")
+                        .WithMany()
+                        .HasForeignKey("PharmacyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("EyeCare.Api.Models.Prescription", "Prescription")
+                        .WithMany()
+                        .HasForeignKey("PrescriptionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Patient");
+
+                    b.Navigation("Pharmacy");
+
+                    b.Navigation("Prescription");
+                });
+
+            modelBuilder.Entity("EyeCare.Api.Models.Notification", b =>
+                {
+                    b.HasOne("EyeCare.Api.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("EyeCare.Api.Models.OrderItem", b =>
+                {
+                    b.HasOne("EyeCare.Api.Models.Medicine", "Medicine")
+                        .WithMany()
+                        .HasForeignKey("MedicineId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("EyeCare.Api.Models.MedicineOrder", "Order")
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Medicine");
+
+                    b.Navigation("Order");
+                });
+
+            modelBuilder.Entity("EyeCare.Api.Models.PasswordResetToken", b =>
+                {
+                    b.HasOne("EyeCare.Api.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("EyeCare.Api.Models.Patient", b =>
                 {
                     b.HasOne("EyeCare.Api.Models.User", "User")
@@ -1426,6 +2238,44 @@ namespace EyeCare.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("EyeCare.Api.Models.Pharmacist", b =>
+                {
+                    b.HasOne("EyeCare.Api.Models.Pharmacy", "Pharmacy")
+                        .WithMany()
+                        .HasForeignKey("PharmacyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("EyeCare.Api.Models.User", "User")
+                        .WithOne()
+                        .HasForeignKey("EyeCare.Api.Models.Pharmacist", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Pharmacy");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("EyeCare.Api.Models.PharmacyMedicine", b =>
+                {
+                    b.HasOne("EyeCare.Api.Models.Medicine", "Medicine")
+                        .WithMany()
+                        .HasForeignKey("MedicineId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("EyeCare.Api.Models.Pharmacy", "Pharmacy")
+                        .WithMany()
+                        .HasForeignKey("PharmacyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Medicine");
+
+                    b.Navigation("Pharmacy");
                 });
 
             modelBuilder.Entity("EyeCare.Api.Models.Prescription", b =>
@@ -1450,6 +2300,28 @@ namespace EyeCare.Api.Migrations
                     b.Navigation("Appointment");
 
                     b.Navigation("Doctor");
+
+                    b.Navigation("Patient");
+                });
+
+            modelBuilder.Entity("EyeCare.Api.Models.PrescriptionItem", b =>
+                {
+                    b.HasOne("EyeCare.Api.Models.Prescription", "Prescription")
+                        .WithMany()
+                        .HasForeignKey("PrescriptionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Prescription");
+                });
+
+            modelBuilder.Entity("EyeCare.Api.Models.SymptomCheck", b =>
+                {
+                    b.HasOne("EyeCare.Api.Models.Patient", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("Patient");
                 });
