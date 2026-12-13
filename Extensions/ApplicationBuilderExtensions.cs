@@ -1,10 +1,18 @@
 using EyeCare.Api.Common.Responses;
+using EyeCare.Api.Middleware;
 using Microsoft.AspNetCore.Diagnostics;
 
 namespace EyeCare.Api.Extensions;
 
 public static class ApplicationBuilderExtensions
 {
+    /// <summary>
+    /// Logs one line per request (method, path, status, duration, trace id).
+    /// Must stay the outermost application middleware so it sees the final status.
+    /// </summary>
+    public static IApplicationBuilder UseRequestLogging(this IApplicationBuilder app) =>
+        app.UseMiddleware<RequestLoggingMiddleware>();
+
     /// <summary>
     /// Registers the global exception handler (IExceptionHandler based,
     /// no custom try/catch middleware).

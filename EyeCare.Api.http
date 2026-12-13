@@ -1,7 +1,17 @@
 @EyeCare.Api_HostAddress = http://localhost:5214
 
+### Health check (anonymous, standard ASP.NET Core health response)
+GET {{EyeCare.Api_HostAddress}}/health
+Accept: text/plain
+
+### OpenAPI document (Development only) - contains the Bearer JWT security scheme
+GET {{EyeCare.Api_HostAddress}}/openapi/v1.json
+Accept: application/json
+
+### Scalar API reference UI (Development only) - enter a Bearer token here
+GET {{EyeCare.Api_HostAddress}}/scalar/
+Accept: text/html
+
 ### Unified error contract: unknown route returns 404 NOT_FOUND envelope
 GET {{EyeCare.Api_HostAddress}}/api/v1/does-not-exist
 Accept: application/json
-
-###
