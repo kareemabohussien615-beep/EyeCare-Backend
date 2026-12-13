@@ -1,3 +1,4 @@
+using EyeCare.Api.Common.Constants;
 using EyeCare.Api.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -23,7 +24,7 @@ public class PharmacistUserSeed : IEntityTypeConfiguration<User>
     public void Configure(EntityTypeBuilder<User> builder)
     {
         builder.HasData(
-            new User { UserId = 17, Email = "pharmacist@eyecare.test", PasswordHash = "test-hash", Role = "Pharmacist", Phone = "01000000017", IsActive = true, CreatedAt = new DateTime(2026, 11, 1) }
+            new User { UserId = 17, Email = "pharmacist@eyecare.test", PasswordHash = SeedPassword.Default, Role = Roles.Pharmacist, Phone = "01000000017", IsActive = true, IsEmailVerified = true, CreatedAt = new DateTime(2026, 11, 1) }
         );
     }
 }

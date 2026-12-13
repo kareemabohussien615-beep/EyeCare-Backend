@@ -17,6 +17,8 @@ public class User : BaseEntity
 
     public bool IsActive { get; set; } = true;
 
+    public bool IsEmailVerified { get; set; } = false;
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     // Optional 1:1 profile navigations. A user is normally either a patient or a doctor.
