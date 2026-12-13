@@ -1,5 +1,7 @@
+using EyeCare.Api.Common.Constants;
 using EyeCare.Api.Common.Responses;
 using EyeCare.Api.Extensions;
+using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -15,13 +17,18 @@ ApiResponseContext.Configure(app.Services.GetRequiredService<IHttpContextAccesso
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    app.MapScalarApiReference();
 }
 
+app.UseRequestLogging();
 app.UseApiExceptionHandling();
 app.UseApiStatusCodePages();
 app.UseHttpsRedirection();
+app.UseCors(CorsPolicies.Frontend);
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 app.MapControllers();
+app.MapHealthChecks("/health").AllowAnonymous();
 
 app.Run();

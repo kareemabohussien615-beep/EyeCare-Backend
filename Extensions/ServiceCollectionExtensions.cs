@@ -1,9 +1,19 @@
+using System.Reflection;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
+using EyeCare.Api.Common.Constants;
 using EyeCare.Api.Common.Responses;
 using EyeCare.Api.Data;
+using EyeCare.Api.Filters;
 using EyeCare.Api.Middleware;
+using EyeCare.Api.Options;
 using EyeCare.Api.Repositories.Implementations;
 using EyeCare.Api.Repositories.Interfaces;
+using EyeCare.Api.Services.Email;
+using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 
 namespace EyeCare.Api.Extensions;
@@ -23,7 +33,9 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
         services.AddHttpContextAccessor();
-        services.AddControllers();
+        services.AddControllers(options => options.Filters.Add<ValidationFilter>())
+            .AddJsonOptions(options => ConfigureJsonOptions(options.JsonSerializerOptions));
+        services.ConfigureHttpJsonOptions(options => ConfigureJsonOptions(options.SerializerOptions));
         services.AddExceptionHandler<GlobalExceptionHandler>();
         services.AddProblemDetails();
         services.Configure<ApiBehaviorOptions>(ConfigureApiBehavior);
@@ -31,6 +43,55 @@ public static class ServiceCollectionExtensions
         // ------------------------------------------------------------------
         // M2 - Mahmoud: FluentValidation, options, rate limiting, CORS, health.
         // ------------------------------------------------------------------
+        services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
+
+        services.AddOptions<EmailSettings>()
+            .Bind(configuration.GetSection(EmailSettings.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        services.AddOptions<AppSettings>()
+            .Bind(configuration.GetSection(AppSettings.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        services.AddScoped<IEmailSender, LoggingEmailSender>();
+
+        services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+            options.AddPolicy(RateLimitPolicies.Auth, httpContext =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    factory: _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = 5,
+                        Window = TimeSpan.FromMinutes(1),
+                        QueueLimit = 0,
+                        QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                        AutoReplenishment = true
+                    }));
+        });
+
+        var allowedOrigins = configuration
+            .GetSection("Cors:AllowedOrigins")
+            .Get<string[]>() ?? [];
+
+        services.AddCors(options =>
+        {
+            options.AddPolicy(CorsPolicies.Frontend, policy =>
+            {
+                if (allowedOrigins.Length > 0)
+                {
+                    policy.WithOrigins(allowedOrigins);
+                }
+
+                policy.AllowAnyHeader().AllowAnyMethod();
+            });
+        });
+
+        services.AddHealthChecks();
 
         // ------------------------------------------------------------------
         // K1/K2/K3 - Kareem: authentication and account services.
@@ -41,6 +102,18 @@ public static class ServiceCollectionExtensions
         // ------------------------------------------------------------------
 
         return services;
+    }
+
+    /// <summary>
+    /// Keeps MVC and HttpResponse.WriteAsJsonAsync serialization identical:
+    /// camelCase properties, string enums and explicit nulls.
+    /// </summary>
+    private static void ConfigureJsonOptions(JsonSerializerOptions options)
+    {
+        options.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
+        options.DictionaryKeyPolicy = JsonNamingPolicy.CamelCase;
+        options.DefaultIgnoreCondition = JsonIgnoreCondition.Never;
+        options.Converters.Add(new JsonStringEnumConverter());
     }
 
     /// <summary>
@@ -74,7 +147,7 @@ public static class ServiceCollectionExtensions
             var errors = relevantEntries
                 .SelectMany(entry => entry.Value!.Errors.Select(error => new ApiError
                 {
-                    Field = NormalizeFieldName(entry.Key),
+                    Field = FieldNameNormalizer.Normalize(entry.Key),
                     Message = string.IsNullOrWhiteSpace(error.ErrorMessage)
                         ? "The value is invalid."
                         : error.ErrorMessage
@@ -85,29 +158,5 @@ public static class ServiceCollectionExtensions
 
             return new BadRequestObjectResult(response);
         };
-    }
-
-    private static string NormalizeFieldName(string key)
-    {
-        if (string.IsNullOrWhiteSpace(key))
-        {
-            return string.Empty;
-        }
-
-        // JSON deserialization errors use JSON paths such as "$" or "$.email".
-        var field = key.StartsWith("$.", StringComparison.Ordinal) ? key[2..] : key;
-
-        if (field is "$" or "")
-        {
-            return string.Empty;
-        }
-
-        return string.Join(
-            '.',
-            field
-                .Split('.', StringSplitOptions.RemoveEmptyEntries)
-                .Select(segment => segment.Length == 0
-                    ? segment
-                    : char.ToLowerInvariant(segment[0]) + segment[1..]));
     }
 }
