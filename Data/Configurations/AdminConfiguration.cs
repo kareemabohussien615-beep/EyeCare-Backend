@@ -1,3 +1,4 @@
+using EyeCare.Api.Common.Constants;
 using EyeCare.Api.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -22,7 +23,7 @@ public class AdminUserSeed : IEntityTypeConfiguration<User>
     public void Configure(EntityTypeBuilder<User> builder)
     {
         builder.HasData(
-            new User { UserId = 16, Email = "admin@eyecare.test", PasswordHash = "test-hash", Role = "Admin", Phone = "01000000016", IsActive = true, CreatedAt = new DateTime(2026, 11, 1) }
+            new User { UserId = 16, Email = "admin@eyecare.test", PasswordHash = SeedPassword.Default, Role = Roles.Admin, Phone = "01000000016", IsActive = true, IsEmailVerified = true, CreatedAt = new DateTime(2026, 11, 1) }
         );
     }
 }

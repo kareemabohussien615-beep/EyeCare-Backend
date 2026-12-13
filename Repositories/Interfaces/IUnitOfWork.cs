@@ -28,5 +28,23 @@ public interface IUnitOfWork
 
     IRepository<Prescription> Prescriptions { get; }
 
+    IRepository<Admin> Admins { get; }
+
+    IRepository<Pharmacist> Pharmacists { get; }
+
+    IRepository<Pharmacy> Pharmacies { get; }
+
+    IRepository<PasswordResetToken> PasswordResetTokens { get; }
+
+    IRepository<EmailVerificationToken> EmailVerificationTokens { get; }
+
+    IRepository<Notification> Notifications { get; }
+
+    IRepository<ActivityLog> ActivityLogs { get; }
+
+    IRepository<RefreshToken> RefreshTokens { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
+
+    Task ExecuteInTransactionAsync(Func<Task> operation);
 }

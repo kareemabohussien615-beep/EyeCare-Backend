@@ -33,6 +33,10 @@ public class AppDbContext : DbContext
 
     public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();
 
+    public DbSet<EmailVerificationToken> EmailVerificationTokens => Set<EmailVerificationToken>();
+
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+
     public DbSet<Notification> Notifications => Set<Notification>();
 
     public DbSet<ActivityLog> ActivityLogs => Set<ActivityLog>();

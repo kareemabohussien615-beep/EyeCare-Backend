@@ -1,5 +1,6 @@
 using EyeCare.Api.Common.Constants;
 using EyeCare.Api.Common.Responses;
+using EyeCare.Api.Data;
 using EyeCare.Api.Extensions;
 using Scalar.AspNetCore;
 
@@ -16,6 +17,7 @@ ApiResponseContext.Configure(app.Services.GetRequiredService<IHttpContextAccesso
 
 if (app.Environment.IsDevelopment())
 {
+    await DevDataSeeder.SeedAsync(app.Services);
     app.MapOpenApi();
     app.MapScalarApiReference();
 }

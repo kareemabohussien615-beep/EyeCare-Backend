@@ -1,3 +1,5 @@
+using EyeCare.Api.Common.Constants;
+
 namespace EyeCare.Api.Models;
 
 /// <summary>
@@ -22,7 +24,7 @@ public class Doctor : BaseEntity
 
     public string? Bio { get; set; }
 
-    public bool IsVerified { get; set; }
+    public string VerificationStatus { get; set; } = VerificationStatuses.Pending;
 
     public int SpecializationId { get; set; }
 
