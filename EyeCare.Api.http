@@ -1,6 +1,7 @@
 @EyeCare.Api_HostAddress = http://localhost:5214
 
-GET {{EyeCare.Api_HostAddress}}/weatherforecast/
+### Unified error contract: unknown route returns 404 NOT_FOUND envelope
+GET {{EyeCare.Api_HostAddress}}/api/v1/does-not-exist
 Accept: application/json
 
 ###
