@@ -11,6 +11,7 @@ using EyeCare.Api.Options;
 using EyeCare.Api.Repositories.Implementations;
 using EyeCare.Api.Repositories.Interfaces;
 using EyeCare.Api.Services.Email;
+using EyeCare.Api.Services.Security;
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -96,6 +97,13 @@ public static class ServiceCollectionExtensions
         // ------------------------------------------------------------------
         // K1/K2/K3 - Kareem: authentication and account services.
         // ------------------------------------------------------------------
+        services.AddOptions<JwtSettings>()
+            .Bind(configuration.GetSection(JwtSettings.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        services.AddSingleton<IPasswordHasher, PasswordHasher>();
+        services.AddSingleton<IJwtTokenService, JwtTokenService>();
 
         // ------------------------------------------------------------------
         // A1/A2/A3 - Asmaa: authorization, current user and admin services.
