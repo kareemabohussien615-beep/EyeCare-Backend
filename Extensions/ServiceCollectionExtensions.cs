@@ -10,6 +10,7 @@ using EyeCare.Api.Middleware;
 using EyeCare.Api.Options;
 using EyeCare.Api.Repositories.Implementations;
 using EyeCare.Api.Repositories.Interfaces;
+using EyeCare.Api.Services.Auth;
 using EyeCare.Api.Services.Email;
 using EyeCare.Api.Services.Security;
 using FluentValidation;
@@ -104,6 +105,7 @@ public static class ServiceCollectionExtensions
 
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
         services.AddSingleton<IJwtTokenService, JwtTokenService>();
+        services.AddScoped<IAuthService, AuthService>();
 
         // ------------------------------------------------------------------
         // A1/A2/A3 - Asmaa: authorization, current user and admin services.

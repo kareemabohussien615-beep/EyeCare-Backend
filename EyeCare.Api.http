@@ -15,3 +15,68 @@ Accept: text/html
 ### Unified error contract: unknown route returns 404 NOT_FOUND envelope
 GET {{EyeCare.Api_HostAddress}}/api/v1/does-not-exist
 Accept: application/json
+
+### K3 - Login success (seeded admin, dev password). Returns 200 with AuthResponse.
+# @name login
+POST {{EyeCare.Api_HostAddress}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@eyecare.test",
+  "password": "Password@123"
+}
+
+### K3 - Login error: wrong password returns 401 INVALID_CREDENTIALS
+POST {{EyeCare.Api_HostAddress}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@eyecare.test",
+  "password": "WrongPass1"
+}
+
+### K3 - Login error: invalid body returns 400 VALIDATION_ERROR
+POST {{EyeCare.Api_HostAddress}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "not-an-email",
+  "password": ""
+}
+
+### K3 - Current user (send the "Login success" request first). Returns 200 with UserDto.
+GET {{EyeCare.Api_HostAddress}}/api/v1/auth/me
+Authorization: Bearer {{login.response.body.$.data.accessToken}}
+Accept: application/json
+
+### K3 - Current user error: no token returns 401 UNAUTHORIZED
+GET {{EyeCare.Api_HostAddress}}/api/v1/auth/me
+Accept: application/json
+
+### K3 - Refresh success. Returns a new token pair; the old refresh token is revoked.
+# Run "Login success" again before repeating this request.
+# @name refresh
+POST {{EyeCare.Api_HostAddress}}/api/v1/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{login.response.body.$.data.refreshToken}}"
+}
+
+### K3 - Refresh error: reusing the old (revoked) refresh token returns 401 UNAUTHORIZED
+# Also revokes every refresh token of that user, so log in again afterwards.
+POST {{EyeCare.Api_HostAddress}}/api/v1/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{login.response.body.$.data.refreshToken}}"
+}
+
+### K3 - Logout (requires auth). Revokes the given refresh token and returns 200.
+POST {{EyeCare.Api_HostAddress}}/api/v1/auth/logout
+Authorization: Bearer {{login.response.body.$.data.accessToken}}
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refresh.response.body.$.data.refreshToken}}"
+}
