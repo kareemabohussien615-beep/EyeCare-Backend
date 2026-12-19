@@ -106,3 +106,77 @@ Content-Type: application/json
 {
   "token": "999999.invalid"
 }
+
+### K2 - Register patient. Returns 201; no tokens, the user must verify the email first.
+POST {{EyeCare.Api_HostAddress}}/api/v1/auth/register/patient
+Content-Type: application/json
+
+{
+  "email": "patient@eyecare.test",
+  "password": "Passw0rd!",
+  "phone": "01000000100",
+  "fullName": "Ali Hassan",
+  "gender": "Male",
+  "birthDate": "1998-05-20",
+  "address": "Cairo",
+  "medicalNotes": "optional"
+}
+
+### K2 - Register error: duplicate email returns 409 CONFLICT (EMAIL_ALREADY_EXISTS)
+POST {{EyeCare.Api_HostAddress}}/api/v1/auth/register/patient
+Content-Type: application/json
+
+{
+  "email": "patient@eyecare.test",
+  "password": "Passw0rd!",
+  "phone": "01000000100",
+  "fullName": "Ali Hassan",
+  "gender": "Male",
+  "birthDate": "1998-05-20",
+  "address": "Cairo"
+}
+
+### K2 - Register error: weak password returns 400 VALIDATION_ERROR
+POST {{EyeCare.Api_HostAddress}}/api/v1/auth/register/patient
+Content-Type: application/json
+
+{
+  "email": "weak@eyecare.test",
+  "password": "abc",
+  "phone": "01000000101",
+  "fullName": "Weak Pass",
+  "gender": "Male",
+  "birthDate": "1998-05-20",
+  "address": "Cairo"
+}
+
+### K2 - Register doctor. Returns 201; VerificationStatus starts as Pending.
+# specializationId must exist, otherwise 400 BAD_REQUEST.
+POST {{EyeCare.Api_HostAddress}}/api/v1/auth/register/doctor
+Content-Type: application/json
+
+{
+  "email": "doctor@eyecare.test",
+  "password": "Passw0rd!",
+  "phone": "01000000102",
+  "fullName": "Dr. Mona",
+  "licenseNo": "LIC-123",
+  "city": "Giza",
+  "consultationFee": 300,
+  "bio": "optional",
+  "specializationId": 2
+}
+
+### K2 - Register pharmacist. Returns 201; the account stays inactive until an admin approves it.
+# pharmacyId must exist, otherwise 400 BAD_REQUEST.
+POST {{EyeCare.Api_HostAddress}}/api/v1/auth/register/pharmacist
+Content-Type: application/json
+
+{
+  "email": "pharmacist@eyecare.test",
+  "password": "Passw0rd!",
+  "phone": "01000000103",
+  "pharmacyId": 1,
+  "licenseNo": "PH-456",
+  "hireDate": "2026-01-01"
+}

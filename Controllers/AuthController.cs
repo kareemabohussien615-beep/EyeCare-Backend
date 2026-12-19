@@ -13,15 +13,44 @@ namespace EyeCare.Api.Controllers;
 [Route("api/v1/auth")]
 public class AuthController : ControllerBase
 {
+    private const string RegistrationMessage = "Registration successful. Please verify your email";
+
     private readonly IAuthService _authService;
     private readonly IEmailVerificationService _emailVerificationService;
+    private readonly IRegistrationService _registrationService;
 
     public AuthController(
         IAuthService authService,
-        IEmailVerificationService emailVerificationService)
+        IEmailVerificationService emailVerificationService,
+        IRegistrationService registrationService)
     {
         _authService = authService;
         _emailVerificationService = emailVerificationService;
+        _registrationService = registrationService;
+    }
+
+    [HttpPost("register/patient")]
+    [AllowAnonymous]
+    public async Task<IActionResult> RegisterPatient(RegisterPatientRequest request, CancellationToken cancellationToken)
+    {
+        var result = await _registrationService.RegisterPatientAsync(request, cancellationToken);
+        return StatusCode(StatusCodes.Status201Created, ApiResponse<RegistrationResponse>.Ok(result, RegistrationMessage));
+    }
+
+    [HttpPost("register/doctor")]
+    [AllowAnonymous]
+    public async Task<IActionResult> RegisterDoctor(RegisterDoctorRequest request, CancellationToken cancellationToken)
+    {
+        var result = await _registrationService.RegisterDoctorAsync(request, cancellationToken);
+        return StatusCode(StatusCodes.Status201Created, ApiResponse<RegistrationResponse>.Ok(result, RegistrationMessage));
+    }
+
+    [HttpPost("register/pharmacist")]
+    [AllowAnonymous]
+    public async Task<IActionResult> RegisterPharmacist(RegisterPharmacistRequest request, CancellationToken cancellationToken)
+    {
+        var result = await _registrationService.RegisterPharmacistAsync(request, cancellationToken);
+        return StatusCode(StatusCodes.Status201Created, ApiResponse<RegistrationResponse>.Ok(result, RegistrationMessage));
     }
 
     [HttpPost("login")]
