@@ -80,3 +80,29 @@ Content-Type: application/json
 {
   "refreshToken": "{{refresh.response.body.$.data.refreshToken}}"
 }
+
+### K4 - Resend verification. Always returns 200 with the same message (no email enumeration).
+# In Development the link is written to the application log (LoggingEmailSender).
+POST {{EyeCare.Api_HostAddress}}/api/v1/auth/resend-verification
+Content-Type: application/json
+
+{
+  "email": "someone@eyecare.test"
+}
+
+### K4 - Verify email success. Paste the token from the link in the log. Returns 200.
+# Repeating it for an already verified user also returns 200.
+POST {{EyeCare.Api_HostAddress}}/api/v1/auth/verify-email
+Content-Type: application/json
+
+{
+  "token": "1.paste-the-token-from-the-log"
+}
+
+### K4 - Verify email error: invalid, expired or already used token returns 400 BAD_REQUEST
+POST {{EyeCare.Api_HostAddress}}/api/v1/auth/verify-email
+Content-Type: application/json
+
+{
+  "token": "999999.invalid"
+}
