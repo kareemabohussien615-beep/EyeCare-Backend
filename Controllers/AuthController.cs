@@ -14,10 +14,14 @@ namespace EyeCare.Api.Controllers;
 public class AuthController : ControllerBase
 {
     private readonly IAuthService _authService;
+    private readonly IEmailVerificationService _emailVerificationService;
 
-    public AuthController(IAuthService authService)
+    public AuthController(
+        IAuthService authService,
+        IEmailVerificationService emailVerificationService)
     {
         _authService = authService;
+        _emailVerificationService = emailVerificationService;
     }
 
     [HttpPost("login")]
@@ -59,5 +63,26 @@ public class AuthController : ControllerBase
 
         var result = await _authService.GetCurrentUserAsync(userId, cancellationToken);
         return Ok(ApiResponse<UserDto>.Ok(result));
+    }
+
+    [HttpPost("verify-email")]
+    [AllowAnonymous]
+    public async Task<IActionResult> VerifyEmail(VerifyEmailRequest request, CancellationToken cancellationToken)
+    {
+        await _emailVerificationService.VerifyAsync(request.Token, cancellationToken);
+        return Ok(ApiResponse<object?>.Ok(null, "Email verified successfully"));
+    }
+
+    [HttpPost("resend-verification")]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.Auth)]
+    public async Task<IActionResult> ResendVerification(ResendVerificationRequest request, CancellationToken cancellationToken)
+    {
+        await _emailVerificationService.ResendAsync(request.Email, cancellationToken);
+
+        // Always the same answer, so nobody can find out which emails are registered.
+        return Ok(ApiResponse<object?>.Ok(
+            null,
+            "If the account exists and is not verified, a new verification email has been sent."));
     }
 }
