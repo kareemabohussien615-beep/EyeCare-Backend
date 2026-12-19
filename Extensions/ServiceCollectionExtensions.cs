@@ -107,6 +107,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IJwtTokenService, JwtTokenService>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IEmailVerificationService, EmailVerificationService>();
+        services.AddScoped<IRegistrationService, RegistrationService>();
 
         // ------------------------------------------------------------------
         // A1/A2/A3 - Asmaa: authorization, current user and admin services.
