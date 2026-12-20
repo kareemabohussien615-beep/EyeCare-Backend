@@ -11,7 +11,7 @@ public class Appointment : BaseEntity
 
     public int DoctorId { get; set; }
 
-    /// <summary>Unique foreign key: one appointment can occupy one slot.</summary>
+    /// <summary>Only one appointment that is not cancelled can occupy a slot.</summary>
     public int SlotId { get; set; }
 
     public string Type { get; set; } = string.Empty;

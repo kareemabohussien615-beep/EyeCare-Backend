@@ -19,5 +19,6 @@ public class DoctorAvailability : BaseEntity
 
     public Doctor Doctor { get; set; } = null!;
 
-    public Appointment? Appointment { get; set; }
+    /// <summary>At most one is not cancelled; cancelled bookings are kept as history.</summary>
+    public ICollection<Appointment> Appointments { get; set; } = new List<Appointment>();
 }

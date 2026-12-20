@@ -43,7 +43,9 @@ powershell -ExecutionPolicy Bypass -File scripts\run-demo.ps1
 | 401 | `UNAUTHORIZED` | مفيش توكن، أو التوكن خلص |
 | 403 | `EMAIL_NOT_VERIFIED` | لازم يأكد الإيميل الأول |
 | 403 | `ACCOUNT_DISABLED` | الحساب موقوف، أو صيدلي مستني موافقة الأدمن |
-| 404 | `NOT_FOUND` | مش موجود |
+| 403 | `FORBIDDEN` | الدور ده مش مسموحله (مثلًا دكتور بيحاول يحجز) |
+| 404 | `NOT_FOUND` | مش موجود، أو مش بتاعك |
+| 409 | `SLOT_ALREADY_BOOKED` | حد حجز الميعاد قبلك. هات المواعيد الفاضية من الأول |
 | 429 | `TOO_MANY_REQUESTS` | الدخول مسموح 5 مرات في الدقيقة |
 
 ## 4. الـ API الموجود دلوقتي
@@ -62,9 +64,30 @@ powershell -ExecutionPolicy Bypass -File scripts\run-demo.ps1
 | `GET /api/v1/specializations` | لا | التخصصات |
 | `GET /api/v1/doctors` | لا | بحث: `name`, `city`, `specializationId`, `page`, `pageSize` (لحد 50) |
 | `GET /api/v1/doctors/{id}` | لا | دكتور واحد |
+| `GET /api/v1/doctors/{id}/slots` | لا | مواعيد الدكتور الفاضية: `from`, `to` (لو مفيش، الـ 30 يوم الجايين) |
+| `POST /api/v1/appointments` | مريض | حجز: `slotId`, `type`, `notes` |
+| `GET /api/v1/appointments` | مريض أو دكتور | حجوزاتي: `status`, `from`, `to`, `page`, `pageSize` |
+| `GET /api/v1/appointments/{id}` | مريض أو دكتور | حجز واحد |
+| `POST /api/v1/appointments/{id}/cancel` | مريض أو دكتور | إلغاء، والميعاد يرجع فاضي |
+| `PUT /api/v1/appointments/{id}/status` | دكتور | بعد الكشف: `Completed` أو `NoShow` |
+| `GET /api/v1/doctors/me/slots` | دكتور | جدولي، المحجوز والفاضي |
+| `POST /api/v1/doctors/me/slots` | دكتور | إضافة مواعيد: `date`, `startTime`, `endTime`, `slotMinutes` |
+| `DELETE /api/v1/doctors/me/slots/{slotId}` | دكتور | مسح ميعاد عمره ما اتحجز |
 
 شكل كل طلب بالتفصيل في صفحة Scalar وفي ملف `EyeCare.Api.http`.
-المواعيد والصور والـ AI والروشتات والصيدليات **لسه ما اتعملوش**.
+الصور والـ AI والروشتات والصيدليات **لسه ما اتعملوش**.
+
+### خطوات الحجز في التطبيق
+
+1. هات المواعيد: `GET /api/v1/doctors/1/slots`
+2. المريض يختار ميعاد، ابعت: `POST /api/v1/appointments` بـ `{ "slotId": 11, "type": "InPerson", "notes": "اختياري" }`
+3. لو رجع `SLOT_ALREADY_BOOKED`، قول للمستخدم إن الميعاد اتحجز وهات القايمة من جديد.
+
+- `type` واحد من: `InPerson`، `Video`، `FollowUp`.
+- `status` واحد من: `Scheduled`، `Completed`، `Cancelled`، `NoShow`.
+- التاريخ شكله `2026-12-30` والوقت `17:30:00`، **بتوقيت مصر**. اعرضهم زي ما هما من غير تحويل.
+- أكواد تانية ممكن ترجع: `SLOT_IN_PAST`، `PATIENT_TIME_CONFLICT`، `APPOINTMENT_IN_PAST`، `APPOINTMENT_NOT_STARTED`، `APPOINTMENT_NOT_SCHEDULED`، `SLOTS_OVERLAP`، `SLOT_IN_USE`، `DOCTOR_NOT_VERIFIED`.
+- وقت التطوير السيرفر بيضيف مواعيد جديدة لوحده لو مفيش مواعيد جاية، فالقايمة مش هتبقى فاضية.
 
 ### حسابات جاهزة للتجربة
 
@@ -113,6 +136,12 @@ const session = await api("/auth/login", {
 });
 const me = await api("/auth/me", { token: session.accessToken });
 const doctors = await api("/doctors?city=Cairo&page=1&pageSize=10"); // doctors.items
+const slots = await api(`/doctors/${doctors.items[0].doctorId}/slots`);
+const booking = await api("/appointments", {
+  method: "POST",
+  token: session.accessToken,
+  body: JSON.stringify({ slotId: slots[0].slotId, type: "InPerson" }),
+});
 ```
 
 ## 7. مثال موبايل (Flutter، باكدج `http`)

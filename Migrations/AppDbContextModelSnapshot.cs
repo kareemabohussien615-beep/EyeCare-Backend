@@ -278,7 +278,8 @@ namespace EyeCare.Api.Migrations
                     b.HasIndex("PatientId");
 
                     b.HasIndex("SlotId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[Status] <> 'Cancelled'");
 
                     b.ToTable("Appointments", null, t =>
                         {
@@ -2189,8 +2190,8 @@ namespace EyeCare.Api.Migrations
                         .IsRequired();
 
                     b.HasOne("EyeCare.Api.Models.DoctorAvailability", "Slot")
-                        .WithOne("Appointment")
-                        .HasForeignKey("EyeCare.Api.Models.Appointment", "SlotId")
+                        .WithMany("Appointments")
+                        .HasForeignKey("SlotId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
@@ -2479,7 +2480,7 @@ namespace EyeCare.Api.Migrations
 
             modelBuilder.Entity("EyeCare.Api.Models.DoctorAvailability", b =>
                 {
-                    b.Navigation("Appointment");
+                    b.Navigation("Appointments");
                 });
 
             modelBuilder.Entity("EyeCare.Api.Models.EyeImage", b =>

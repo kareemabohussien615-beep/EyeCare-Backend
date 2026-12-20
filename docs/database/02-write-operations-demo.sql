@@ -8,6 +8,7 @@
 USE EyeCareDb;
 SET NOCOUNT ON;
 SET XACT_ABORT OFF;
+SET QUOTED_IDENTIFIER ON; -- لازم عشان الـ Unique Index اللي عليه شرط
 GO
 
 -- 1) تسجيل مريض جديد: صف في Users وصف في Patients مربوطين ببعض
@@ -37,7 +38,7 @@ BEGIN TRAN;
 ROLLBACK;
 GO
 
--- 3) الداتابيز بترفض حجز نفس الميعاد مرتين (Unique Index على SlotId)
+-- 3) الداتابيز بترفض حجز نفس الميعاد مرتين (Unique Index على SlotId للحجوزات اللي مش ملغية)
 BEGIN TRAN;
 BEGIN TRY
     INSERT INTO Appointments (PatientId, DoctorId, SlotId, Type, Status) VALUES (2, 1, 1, 'InPerson', 'Scheduled');
@@ -49,12 +50,16 @@ END CATCH;
 IF @@TRANCOUNT > 0 ROLLBACK;
 GO
 
--- 4) إلغاء حجز: الحالة تتغير والميعاد يرجع فاضي
+-- 4) إلغاء حجز: الحالة تتغير، والميعاد يرجع فاضي، ومريض تاني يقدر يحجزه
 BEGIN TRAN;
     UPDATE Appointments SET Status = 'Cancelled' WHERE AppointmentId = 1;
     UPDATE DoctorAvailabilities SET IsBooked = 0 WHERE SlotId = (SELECT SlotId FROM Appointments WHERE AppointmentId = 1);
     SELECT N'4) إلغاء حجز' AS Demo, a.Status, s.IsBooked
     FROM Appointments a JOIN DoctorAvailabilities s ON s.SlotId = a.SlotId WHERE a.AppointmentId = 1;
+    INSERT INTO Appointments (PatientId, DoctorId, SlotId, Type, Status)
+    SELECT 2, DoctorId, SlotId, 'InPerson', 'Scheduled' FROM Appointments WHERE AppointmentId = 1;
+    SELECT N'4) نفس الميعاد بعد ما اتحجز تاني' AS Demo, a.AppointmentId, a.PatientId, a.Status
+    FROM Appointments a WHERE a.SlotId = (SELECT SlotId FROM Appointments WHERE AppointmentId = 1);
 ROLLBACK;
 GO
 

@@ -77,10 +77,10 @@ GO
 
 /* =============== 3) المواعيد والحجز =============== */
 
--- 3.1 المواعيد الفاضية لكل دكتور
+-- 3.1 المواعيد الفاضية الجاية لكل دكتور
 SELECT d.FullName AS Doctor, a.SlotId, a.SlotDate, a.StartTime, a.EndTime
 FROM DoctorAvailabilities a JOIN Doctors d ON d.DoctorId = a.DoctorId
-WHERE a.IsBooked = 0 ORDER BY a.SlotDate, a.StartTime;
+WHERE a.IsBooked = 0 AND a.SlotDate > CAST(GETDATE() AS DATE) ORDER BY a.SlotDate, a.StartTime;
 
 -- 3.2 كل الحجوزات بالمريض والدكتور والوقت
 SELECT ap.AppointmentId, p.FullName AS Patient, d.FullName AS Doctor, s.SlotDate, s.StartTime, ap.Type, ap.Status
@@ -108,6 +108,14 @@ WHERE s.DoctorId = @DoctorId AND s.SlotDate = @Day ORDER BY s.StartTime;
 
 -- 3.5 عدد الحجوزات في كل حالة
 SELECT Status, COUNT(*) AS AppointmentsCount FROM Appointments GROUP BY Status;
+
+-- 3.6 تاريخ كل ميعاد اتلغى حجزه: كام مرة اتلغى، ومحجوز دلوقتي ولا لأ
+SELECT s.SlotId, s.SlotDate, s.StartTime,
+       SUM(CASE WHEN ap.Status = 'Cancelled' THEN 1 ELSE 0 END) AS CancelledBookings,
+       SUM(CASE WHEN ap.Status <> 'Cancelled' THEN 1 ELSE 0 END) AS ActiveBookings
+FROM DoctorAvailabilities s JOIN Appointments ap ON ap.SlotId = s.SlotId
+GROUP BY s.SlotId, s.SlotDate, s.StartTime
+HAVING SUM(CASE WHEN ap.Status = 'Cancelled' THEN 1 ELSE 0 END) > 0;
 GO
 
 /* =============== 4) فحص الأعراض =============== */
