@@ -280,3 +280,55 @@ Authorization: Bearer PASTE_ACCESS_TOKEN
 ### Notifications - unread (any token)
 GET {{EyeCare.Api_HostAddress}}/api/v1/notifications?unreadOnly=true
 Authorization: Bearer PASTE_ACCESS_TOKEN
+
+### Auth - forgot password (the link appears in the server log)
+POST {{EyeCare.Api_HostAddress}}/api/v1/auth/forgot-password
+Content-Type: application/json
+
+{ "email": "patient01@eyecare.test" }
+
+### Auth - reset password
+POST {{EyeCare.Api_HostAddress}}/api/v1/auth/reset-password
+Content-Type: application/json
+
+{ "token": "PASTE_TOKEN_FROM_THE_LINK", "newPassword": "NewPassw0rd" }
+
+### Auth - change password (any token)
+POST {{EyeCare.Api_HostAddress}}/api/v1/auth/change-password
+Authorization: Bearer PASTE_ACCESS_TOKEN
+Content-Type: application/json
+
+{ "currentPassword": "PASTE_CURRENT_PASSWORD", "newPassword": "NewPassw0rd" }
+
+### Admin - patients and doctors count (admin token)
+GET {{EyeCare.Api_HostAddress}}/api/v1/admin/stats
+Authorization: Bearer PASTE_ACCESS_TOKEN
+
+### Admin - doctors waiting for approval (admin token)
+GET {{EyeCare.Api_HostAddress}}/api/v1/admin/doctors?status=Pending
+Authorization: Bearer PASTE_ACCESS_TOKEN
+
+### Admin - approve a doctor (admin token)
+PATCH {{EyeCare.Api_HostAddress}}/api/v1/admin/doctors/1/verification
+Authorization: Bearer PASTE_ACCESS_TOKEN
+Content-Type: application/json
+
+{ "status": "Verified", "reason": null }
+
+### Admin - activate or disable an account (admin token)
+PATCH {{EyeCare.Api_HostAddress}}/api/v1/admin/users/1/status
+Authorization: Bearer PASTE_ACCESS_TOKEN
+Content-Type: application/json
+
+{ "isActive": true }
+
+### Admin - approve a pharmacy (admin token)
+PATCH {{EyeCare.Api_HostAddress}}/api/v1/admin/pharmacies/1/verification
+Authorization: Bearer PASTE_ACCESS_TOKEN
+Content-Type: application/json
+
+{ "status": "Verified" }
+
+### Admin - activity log (admin token)
+GET {{EyeCare.Api_HostAddress}}/api/v1/admin/activity-logs?from=2026-12-01&page=1&pageSize=20
+Authorization: Bearer PASTE_ACCESS_TOKEN

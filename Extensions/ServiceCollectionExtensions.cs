@@ -10,6 +10,8 @@ using EyeCare.Api.Middleware;
 using EyeCare.Api.Options;
 using EyeCare.Api.Repositories.Implementations;
 using EyeCare.Api.Repositories.Interfaces;
+using EyeCare.Api.Services.Activity;
+using EyeCare.Api.Services.Administration;
 using EyeCare.Api.Services.Appointments;
 using EyeCare.Api.Services.Auth;
 using EyeCare.Api.Services.Doctors;
@@ -113,6 +115,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IEmailVerificationService, EmailVerificationService>();
         services.AddScoped<IRegistrationService, RegistrationService>();
+        services.AddScoped<IPasswordService, PasswordService>();
 
         // ------------------------------------------------------------------
         // Doctors and specializations: public search.
@@ -133,8 +136,11 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IPharmacyService, PharmacyService>();
 
         // ------------------------------------------------------------------
-        // A1/A2/A3 - Asmaa: authorization, current user and admin services.
+        // Current user, admin management and activity log.
         // ------------------------------------------------------------------
+        services.AddScoped<ICurrentUserService, CurrentUserService>();
+        services.AddScoped<IActivityLogService, ActivityLogService>();
+        services.AddScoped<IAdminService, AdminService>();
 
         return services;
     }

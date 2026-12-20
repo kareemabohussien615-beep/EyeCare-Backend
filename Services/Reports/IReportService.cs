@@ -1,4 +1,5 @@
 using EyeCare.Api.Common.Responses;
+using EyeCare.Api.DTOs.Admin;
 using EyeCare.Api.DTOs.Reports;
 
 namespace EyeCare.Api.Services.Reports;
@@ -14,6 +15,8 @@ public interface IReportService
     Task<IReadOnlyList<DiseaseCountDto>> GetDiseasesAsync(int? doctorId, CancellationToken cancellationToken = default);
 
     Task<DashboardDto> GetDashboardAsync(CancellationToken cancellationToken = default);
+
+    Task<AdminStatsDto> GetAdminStatsAsync(CancellationToken cancellationToken = default);
 
     Task<StatisticsDto> GetStatisticsAsync(CancellationToken cancellationToken = default);
 
@@ -31,9 +34,9 @@ public interface IReportService
 
     Task<PagedResult<UserListItemDto>> GetUsersAsync(UserListRequest request, CancellationToken cancellationToken = default);
 
-    Task<PagedResult<DoctorVerificationDto>> GetDoctorsByVerificationAsync(VerificationRequest request, CancellationToken cancellationToken = default);
+    Task<PagedResult<DoctorVerificationDto>> GetDoctorsByVerificationAsync(DoctorVerificationListRequest request, CancellationToken cancellationToken = default);
 
     Task<PagedResult<PharmacyVerificationDto>> GetPharmaciesByVerificationAsync(VerificationRequest request, CancellationToken cancellationToken = default);
 
-    Task<PagedResult<ActivityDto>> GetActivityAsync(PageRequest request, CancellationToken cancellationToken = default);
+    Task<PagedResult<ActivityDto>> GetActivityAsync(ActivityLogRequest request, CancellationToken cancellationToken = default);
 }

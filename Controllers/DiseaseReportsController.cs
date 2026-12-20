@@ -1,8 +1,8 @@
 using EyeCare.Api.Common.Constants;
-using EyeCare.Api.Common.Extensions;
 using EyeCare.Api.Common.Responses;
 using EyeCare.Api.DTOs.Reports;
 using EyeCare.Api.Services.Reports;
+using EyeCare.Api.Services.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -10,11 +10,11 @@ namespace EyeCare.Api.Controllers;
 
 /// <summary>Admins see every patient; doctors see only their own patients.</summary>
 [ApiController]
-[Authorize(Roles = $"{Roles.Admin},{Roles.Doctor}")]
+[Authorize(Policy = PolicyNames.AdminOrVerifiedDoctor)]
 [Route("api/v1/reports")]
-public class DiseaseReportsController(IReportService reports) : ControllerBase
+public class DiseaseReportsController(IReportService reports, ICurrentUserService currentUser) : ControllerBase
 {
-    private int? OwnDoctorId => User.IsInRole(Roles.Doctor) ? User.GetProfileId() : null;
+    private int? OwnDoctorId => currentUser.Role == Roles.Doctor ? currentUser.ProfileId : null;
 
     /// <summary>Who has a disease, e.g. ?disease=Cataract. Optional: confirmedOnly, gender, minAge, maxAge, withoutAppointment.</summary>
     [HttpGet("patients-by-disease")]

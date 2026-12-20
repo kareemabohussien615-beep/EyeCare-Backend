@@ -1,10 +1,12 @@
 using System.Buffers.Text;
 using System.Security.Cryptography;
 using System.Text;
+using EyeCare.Api.Common.Constants;
 using EyeCare.Api.Common.Exceptions;
 using EyeCare.Api.Models;
 using EyeCare.Api.Options;
 using EyeCare.Api.Repositories.Interfaces;
+using EyeCare.Api.Services.Activity;
 using EyeCare.Api.Services.Email;
 using EyeCare.Api.Services.Security;
 using Microsoft.Extensions.Options;
@@ -18,6 +20,7 @@ public sealed class EmailVerificationService : IEmailVerificationService
     private readonly IUnitOfWork _uow;
     private readonly IJwtTokenService _tokens;
     private readonly IEmailSender _emailSender;
+    private readonly IActivityLogService _activityLog;
     private readonly AppSettings _appSettings;
     private readonly ILogger<EmailVerificationService> _logger;
 
@@ -25,12 +28,14 @@ public sealed class EmailVerificationService : IEmailVerificationService
         IUnitOfWork uow,
         IJwtTokenService tokens,
         IEmailSender emailSender,
+        IActivityLogService activityLog,
         IOptions<AppSettings> appSettings,
         ILogger<EmailVerificationService> logger)
     {
         _uow = uow;
         _tokens = tokens;
         _emailSender = emailSender;
+        _activityLog = activityLog;
         _appSettings = appSettings.Value;
         _logger = logger;
     }
@@ -132,6 +137,8 @@ public sealed class EmailVerificationService : IEmailVerificationService
         _uow.Users.Update(user);
         _uow.EmailVerificationTokens.Update(stored);
         await _uow.SaveChangesAsync(ct);
+
+        await _activityLog.LogAsync(user.UserId, ActivityActions.EmailVerified);
     }
 
     public async Task ResendAsync(string email, CancellationToken ct = default)

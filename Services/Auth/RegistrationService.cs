@@ -3,6 +3,7 @@ using EyeCare.Api.Common.Exceptions;
 using EyeCare.Api.DTOs.Auth;
 using EyeCare.Api.Models;
 using EyeCare.Api.Repositories.Interfaces;
+using EyeCare.Api.Services.Activity;
 using EyeCare.Api.Services.Security;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,17 +16,20 @@ public sealed class RegistrationService : IRegistrationService
     private readonly IUnitOfWork _uow;
     private readonly IPasswordHasher _passwordHasher;
     private readonly IEmailVerificationService _emailVerification;
+    private readonly IActivityLogService _activityLog;
     private readonly ILogger<RegistrationService> _logger;
 
     public RegistrationService(
         IUnitOfWork uow,
         IPasswordHasher passwordHasher,
         IEmailVerificationService emailVerification,
+        IActivityLogService activityLog,
         ILogger<RegistrationService> logger)
     {
         _uow = uow;
         _passwordHasher = passwordHasher;
         _emailVerification = emailVerification;
+        _activityLog = activityLog;
         _logger = logger;
     }
 
@@ -140,6 +144,8 @@ public sealed class RegistrationService : IRegistrationService
 
             throw;
         }
+
+        await _activityLog.LogAsync(user.UserId, ActivityActions.UserRegistered);
 
         // After the commit. A failed email must not undo the registration.
         try
