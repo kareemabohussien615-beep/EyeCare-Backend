@@ -180,3 +180,15 @@ Content-Type: application/json
   "licenseNo": "PH-456",
   "hireDate": "2026-01-01"
 }
+
+### Doctors - search (all filters are optional). Returns 200 with a page of verified doctors.
+GET {{EyeCare.Api_HostAddress}}/api/v1/doctors?city=Cairo&page=1&pageSize=10
+Accept: application/json
+
+### Doctors - one doctor. Unknown or unverified doctors return 404 NOT_FOUND.
+GET {{EyeCare.Api_HostAddress}}/api/v1/doctors/1
+Accept: application/json
+
+### Specializations - list for filters and the doctor registration form
+GET {{EyeCare.Api_HostAddress}}/api/v1/specializations
+Accept: application/json
