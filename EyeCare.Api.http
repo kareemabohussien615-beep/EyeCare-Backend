@@ -192,3 +192,47 @@ Accept: application/json
 ### Specializations - list for filters and the doctor registration form
 GET {{EyeCare.Api_HostAddress}}/api/v1/specializations
 Accept: application/json
+
+### Slots - free, future slots of a doctor. from/to are optional (default: next 30 days).
+GET {{EyeCare.Api_HostAddress}}/api/v1/doctors/1/slots
+Accept: application/json
+
+### Slots - add a working period (doctor token). 17:00-19:00 every 30 minutes gives 4 slots.
+POST {{EyeCare.Api_HostAddress}}/api/v1/doctors/me/slots
+Authorization: Bearer PASTE_DOCTOR_ACCESS_TOKEN
+Content-Type: application/json
+
+{
+  "date": "2027-02-01",
+  "startTime": "17:00",
+  "endTime": "19:00",
+  "slotMinutes": 30
+}
+
+### Appointments - book (patient token). A taken slot returns 409 SLOT_ALREADY_BOOKED.
+POST {{EyeCare.Api_HostAddress}}/api/v1/appointments
+Authorization: Bearer PASTE_PATIENT_ACCESS_TOKEN
+Content-Type: application/json
+
+{
+  "slotId": 11,
+  "type": "InPerson",
+  "notes": "optional"
+}
+
+### Appointments - my list (patient or doctor token)
+GET {{EyeCare.Api_HostAddress}}/api/v1/appointments?status=Scheduled&page=1&pageSize=10
+Authorization: Bearer PASTE_ACCESS_TOKEN
+
+### Appointments - cancel a future one (patient or doctor token). The slot becomes free again.
+POST {{EyeCare.Api_HostAddress}}/api/v1/appointments/1/cancel
+Authorization: Bearer PASTE_ACCESS_TOKEN
+
+### Appointments - after the visit (doctor token): Completed or NoShow
+PUT {{EyeCare.Api_HostAddress}}/api/v1/appointments/1/status
+Authorization: Bearer PASTE_DOCTOR_ACCESS_TOKEN
+Content-Type: application/json
+
+{
+  "status": "Completed"
+}

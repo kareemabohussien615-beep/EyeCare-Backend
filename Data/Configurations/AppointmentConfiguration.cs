@@ -1,3 +1,4 @@
+using EyeCare.Api.Common.Constants;
 using EyeCare.Api.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -34,9 +35,11 @@ public class AppointmentConfiguration : IEntityTypeConfiguration<Appointment>
         builder.Property(a => a.Notes)
             .HasMaxLength(1000);
 
-        // One availability slot can be used by at most one appointment.
+        // One availability slot can be used by at most one appointment. Cancelled
+        // appointments are ignored, so the slot can be booked again.
         builder.HasIndex(a => a.SlotId)
-            .IsUnique();
+            .IsUnique()
+            .HasFilter($"[Status] <> '{AppointmentStatuses.Cancelled}'");
 
         builder.HasOne(a => a.Patient)
             .WithMany(p => p.Appointments)
@@ -49,8 +52,8 @@ public class AppointmentConfiguration : IEntityTypeConfiguration<Appointment>
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne(a => a.Slot)
-            .WithOne(s => s.Appointment)
-            .HasForeignKey<Appointment>(a => a.SlotId)
+            .WithMany(s => s.Appointments)
+            .HasForeignKey(a => a.SlotId)
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasData(

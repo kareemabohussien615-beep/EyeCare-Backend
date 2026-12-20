@@ -18,6 +18,7 @@ ApiResponseContext.Configure(app.Services.GetRequiredService<IHttpContextAccesso
 if (app.Environment.IsDevelopment())
 {
     await DevDataSeeder.SeedAsync(app.Services);
+    await DevSlotSeeder.SeedAsync(app.Services);
     app.MapOpenApi();
     app.MapScalarApiReference();
 }
