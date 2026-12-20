@@ -44,6 +44,18 @@ public interface IUnitOfWork
 
     IRepository<RefreshToken> RefreshTokens { get; }
 
+    IRepository<SymptomCheck> SymptomChecks { get; }
+
+    IRepository<PrescriptionItem> PrescriptionItems { get; }
+
+    IRepository<Medicine> Medicines { get; }
+
+    IRepository<PharmacyMedicine> PharmacyMedicines { get; }
+
+    IRepository<MedicineOrder> MedicineOrders { get; }
+
+    IRepository<OrderItem> OrderItems { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 
     Task ExecuteInTransactionAsync(Func<Task> operation);

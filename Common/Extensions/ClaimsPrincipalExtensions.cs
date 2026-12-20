@@ -10,4 +10,9 @@ public static class ClaimsPrincipalExtensions
         int.TryParse(user.FindFirst("profileId")?.Value, out var profileId)
             ? profileId
             : throw new UnauthorizedException();
+
+    public static int GetUserId(this ClaimsPrincipal user) =>
+        int.TryParse(user.FindFirst("sub")?.Value, out var userId)
+            ? userId
+            : throw new UnauthorizedException();
 }

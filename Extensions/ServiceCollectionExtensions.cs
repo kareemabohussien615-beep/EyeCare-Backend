@@ -14,6 +14,9 @@ using EyeCare.Api.Services.Appointments;
 using EyeCare.Api.Services.Auth;
 using EyeCare.Api.Services.Doctors;
 using EyeCare.Api.Services.Email;
+using EyeCare.Api.Services.Pharmacies;
+using EyeCare.Api.Services.Records;
+using EyeCare.Api.Services.Reports;
 using EyeCare.Api.Services.Security;
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
@@ -121,6 +124,13 @@ public static class ServiceCollectionExtensions
         // ------------------------------------------------------------------
         services.AddScoped<ISlotService, SlotService>();
         services.AddScoped<IAppointmentService, AppointmentService>();
+
+        // ------------------------------------------------------------------
+        // Read-only queries: reports, medical records, pharmacies.
+        // ------------------------------------------------------------------
+        services.AddScoped<IReportService, ReportService>();
+        services.AddScoped<IRecordService, RecordService>();
+        services.AddScoped<IPharmacyService, PharmacyService>();
 
         // ------------------------------------------------------------------
         // A1/A2/A3 - Asmaa: authorization, current user and admin services.

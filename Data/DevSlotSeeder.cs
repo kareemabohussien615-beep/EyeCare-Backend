@@ -7,8 +7,8 @@ namespace EyeCare.Api.Data;
 
 /// <summary>
 /// Development only. The slots in the migrations have fixed dates that pass with time,
-/// so when no free future slot is left this adds two a day for the next three days to
-/// every verified doctor. Without it the mobile and frontend teams would see empty lists.
+/// so every verified doctor who has no free future slot left gets two a day for the next
+/// three days. Without it the mobile and frontend teams would see empty lists.
 /// </summary>
 public static class DevSlotSeeder
 {
@@ -19,13 +19,9 @@ public static class DevSlotSeeder
 
         var today = DateOnly.FromDateTime(ClinicClock.Now);
 
-        if (await db.DoctorAvailabilities.AnyAsync(s => s.SlotDate > today && !s.IsBooked, cancellationToken))
-        {
-            return;
-        }
-
         var doctorIds = await db.Doctors
-            .Where(d => d.VerificationStatus == VerificationStatuses.Verified)
+            .Where(d => d.VerificationStatus == VerificationStatuses.Verified
+                && !d.Availabilities.Any(s => s.SlotDate > today && !s.IsBooked))
             .Select(d => d.DoctorId)
             .ToListAsync(cancellationToken);
 
