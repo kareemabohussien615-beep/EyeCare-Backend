@@ -11,6 +11,7 @@ using EyeCare.Api.Options;
 using EyeCare.Api.Repositories.Implementations;
 using EyeCare.Api.Repositories.Interfaces;
 using EyeCare.Api.Services.Auth;
+using EyeCare.Api.Services.Doctors;
 using EyeCare.Api.Services.Email;
 using EyeCare.Api.Services.Security;
 using FluentValidation;
@@ -108,6 +109,11 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IEmailVerificationService, EmailVerificationService>();
         services.AddScoped<IRegistrationService, RegistrationService>();
+
+        // ------------------------------------------------------------------
+        // Doctors and specializations: public search.
+        // ------------------------------------------------------------------
+        services.AddScoped<IDoctorService, DoctorService>();
 
         // ------------------------------------------------------------------
         // A1/A2/A3 - Asmaa: authorization, current user and admin services.
