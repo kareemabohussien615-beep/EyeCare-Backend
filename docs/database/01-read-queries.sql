@@ -3,7 +3,8 @@
    ---------------------------------------------------------------------
    الملف ده بيقرأ بس، ومش بيغيّر أي داتا. شغّله براحتك.
    في SSMS: علّم على كويري واحدة بالماوس واضغط F5 عشان تشغلها لوحدها.
-   الداتا التجريبية تواريخها في نوفمبر وديسمبر 2026.
+   لو الجداول فيها صفوف قليلة، شغّل السيرفر مرة (scripts\run-demo.ps1): بيضيف 20 صف وأكتر لكل جدول.
+   كل كويري ليها رابط في الـ API مكتوب في docs/guides/CONNECT-MOBILE-AND-FRONTEND.md
    ===================================================================== */
 USE EyeCareDb;
 SET NOCOUNT ON;
@@ -45,6 +46,10 @@ WHERE r.RevokedAt IS NULL AND r.ExpiresAt > SYSUTCDATETIME();
 SELECT u.Email, e.CreatedAt, e.ExpiresAt
 FROM EmailVerificationTokens e JOIN Users u ON u.UserId = e.UserId
 WHERE e.UsedAt IS NULL;
+
+-- 1.8 المستخدمين الجداد في كل شهر
+SELECT FORMAT(CreatedAt, 'yyyy-MM') AS [Month], COUNT(*) AS NewUsers
+FROM Users GROUP BY FORMAT(CreatedAt, 'yyyy-MM') ORDER BY [Month];
 GO
 
 /* =============== 2) الدكاترة والتخصصات =============== */
@@ -73,6 +78,17 @@ GROUP BY s.Name ORDER BY Doctors DESC, s.Name;
 
 -- 2.4 الدكاترة اللي مستنيين توثيق الأدمن (فاضية في الداتا التجريبية لحد ما دكتور جديد يسجل)
 SELECT DoctorId, FullName, LicenseNo, City FROM Doctors WHERE VerificationStatus = 'Pending';
+
+-- 2.5 عدد الدكاترة في كل مدينة
+SELECT City, COUNT(*) AS Doctors FROM Doctors GROUP BY City ORDER BY Doctors DESC, City;
+
+-- 2.6 أرخص دكتور في كل تخصص
+SELECT Specialization, FullName, City, ConsultationFee
+FROM (SELECT s.Name AS Specialization, d.FullName, d.City, d.ConsultationFee,
+             ROW_NUMBER() OVER (PARTITION BY s.SpecializationId ORDER BY d.ConsultationFee, d.DoctorId) AS RowNo
+      FROM Doctors d JOIN Specializations s ON s.SpecializationId = d.SpecializationId
+      WHERE d.VerificationStatus = 'Verified') x
+WHERE RowNo = 1 ORDER BY ConsultationFee;
 GO
 
 /* =============== 3) المواعيد والحجز =============== */
@@ -116,6 +132,28 @@ SELECT s.SlotId, s.SlotDate, s.StartTime,
 FROM DoctorAvailabilities s JOIN Appointments ap ON ap.SlotId = s.SlotId
 GROUP BY s.SlotId, s.SlotDate, s.StartTime
 HAVING SUM(CASE WHEN ap.Status = 'Cancelled' THEN 1 ELSE 0 END) > 0;
+
+-- 3.7 الحجوزات الجاية
+SELECT s.SlotDate, s.StartTime, p.FullName AS Patient, d.FullName AS Doctor, ap.Type
+FROM Appointments ap
+JOIN DoctorAvailabilities s ON s.SlotId = ap.SlotId
+JOIN Patients p ON p.PatientId = ap.PatientId
+JOIN Doctors  d ON d.DoctorId  = ap.DoctorId
+WHERE ap.Status = 'Scheduled' AND s.SlotDate >= CAST(GETDATE() AS DATE)
+ORDER BY s.SlotDate, s.StartTime;
+
+-- 3.8 أكتر ساعات عليها حجز
+SELECT DATEPART(HOUR, s.StartTime) AS [Hour], COUNT(*) AS Appointments
+FROM Appointments ap JOIN DoctorAvailabilities s ON s.SlotId = ap.SlotId
+WHERE ap.Status <> 'Cancelled' GROUP BY DATEPART(HOUR, s.StartTime) ORDER BY Appointments DESC;
+
+-- 3.9 كل دكتور: كام كشف تم، وكام اتلغى، وكام مريض ما جاش
+SELECT d.FullName,
+       SUM(CASE WHEN ap.Status = 'Completed' THEN 1 ELSE 0 END) AS Completed,
+       SUM(CASE WHEN ap.Status = 'Cancelled' THEN 1 ELSE 0 END) AS Cancelled,
+       SUM(CASE WHEN ap.Status = 'NoShow'    THEN 1 ELSE 0 END) AS NoShow
+FROM Doctors d JOIN Appointments ap ON ap.DoctorId = d.DoctorId
+GROUP BY d.DoctorId, d.FullName ORDER BY Completed DESC, d.FullName;
 GO
 
 /* =============== 4) فحص الأعراض =============== */
@@ -131,6 +169,12 @@ FROM Patients p
 LEFT JOIN Appointments a ON a.PatientId = p.PatientId AND a.Status = 'Scheduled'
 WHERE EXISTS (SELECT 1 FROM SymptomChecks c WHERE c.PatientId = p.PatientId AND c.RecommendDoctor = 1)
 GROUP BY p.PatientId, p.FullName;
+
+-- 4.3 أكتر الأعراض انتشارًا
+SELECT v.Symptom, SUM(CAST(v.HasIt AS INT)) AS Checks
+FROM SymptomChecks c
+CROSS APPLY (VALUES (N'احمرار', c.Redness), (N'حكة', c.Itching), (N'إفرازات', c.Discharge), (N'ألم', c.Pain)) v(Symptom, HasIt)
+GROUP BY v.Symptom ORDER BY Checks DESC;
 GO
 
 /* =============== 5) صور العين ونتايج الـ AI =============== */
@@ -152,6 +196,81 @@ FROM AIResults GROUP BY PredictedDisease ORDER BY Results DESC, PredictedDisease
 
 -- 5.4 صور اتحللت أكتر من مرة (عشان كده المفتاح مركب: ImageId + ResultNo)
 SELECT ImageId, COUNT(*) AS Analyses FROM AIResults GROUP BY ImageId HAVING COUNT(*) > 1;
+
+-- 5.5 ★ الناس اللي عندهم مرض معين (غيّر اسم المرض براحتك)
+-- Cataract = مياه بيضاء | Glaucoma = مياه زرقاء | Diabetic Retinopathy = اعتلال الشبكية السكري
+-- Macular Edema = تورم مركز الشبكية | Dry Eye Syndrome = جفاف العين | Corneal Abrasion = خدش القرنية
+-- القاعدة: رأي الدكتور المؤكد الأول، وإلا آخر نتيجة AI طالما الدكتور ما رفضهاش. المريض بيظهر مرة واحدة.
+DECLARE @Disease NVARCHAR(150) = N'Cataract';
+SELECT PatientId, FullName, Gender, Age, Phone, EyeSide, ConfidenceScore, ReviewStatus, Doctor
+FROM (SELECT p.PatientId, p.FullName, p.Gender, u.Phone, i.EyeSide, r.ConfidenceScore,
+             DATEDIFF(YEAR, p.BirthDate, GETDATE())
+               - CASE WHEN DATEADD(YEAR, DATEDIFF(YEAR, p.BirthDate, GETDATE()), p.BirthDate) > GETDATE() THEN 1 ELSE 0 END AS Age,
+             ISNULL(rv.ReviewStatus, 'NotReviewed') AS ReviewStatus, d.FullName AS Doctor,
+             ROW_NUMBER() OVER (PARTITION BY p.PatientId ORDER BY r.AnalyzedAt DESC, r.ImageId DESC, r.ResultNo DESC) AS RowNo
+      FROM AIResults r
+      JOIN EyeImages i ON i.ImageId = r.ImageId
+      JOIN Patients  p ON p.PatientId = i.PatientId
+      JOIN Users     u ON u.UserId = p.UserId
+      LEFT JOIN DoctorReviews rv ON rv.ImageId = r.ImageId AND rv.ResultNo = r.ResultNo
+      LEFT JOIN Doctors d ON d.DoctorId = rv.DoctorId
+      WHERE r.PredictedDisease = @Disease
+        AND (rv.ReviewStatus = 'Confirmed'
+       OR (ISNULL(rv.ReviewStatus, '') <> 'Rejected'
+           AND NOT EXISTS (SELECT 1 FROM AIResults x WHERE x.ImageId = r.ImageId AND x.ResultNo > r.ResultNo)))) x
+WHERE RowNo = 1 ORDER BY FullName;
+
+-- 5.6 عدد المرضى في كل مرض، وكام واحد الدكتور أكد حالته
+SELECT r.PredictedDisease, COUNT(DISTINCT i.PatientId) AS Patients,
+       COUNT(DISTINCT CASE WHEN rv.ReviewStatus = 'Confirmed' THEN i.PatientId END) AS ConfirmedPatients
+FROM AIResults r
+JOIN EyeImages i ON i.ImageId = r.ImageId
+LEFT JOIN DoctorReviews rv ON rv.ImageId = r.ImageId AND rv.ResultNo = r.ResultNo
+WHERE (rv.ReviewStatus = 'Confirmed'
+       OR (ISNULL(rv.ReviewStatus, '') <> 'Rejected'
+           AND NOT EXISTS (SELECT 1 FROM AIResults x WHERE x.ImageId = r.ImageId AND x.ResultNo > r.ResultNo)))
+GROUP BY r.PredictedDisease ORDER BY Patients DESC, r.PredictedDisease;
+
+-- 5.7 كل مرض حسب النوع (رجالة وستات)
+SELECT r.PredictedDisease,
+       COUNT(DISTINCT CASE WHEN p.Gender = 'Male'   THEN p.PatientId END) AS Male,
+       COUNT(DISTINCT CASE WHEN p.Gender = 'Female' THEN p.PatientId END) AS Female
+FROM AIResults r
+JOIN EyeImages i ON i.ImageId = r.ImageId
+JOIN Patients  p ON p.PatientId = i.PatientId
+LEFT JOIN DoctorReviews rv ON rv.ImageId = r.ImageId AND rv.ResultNo = r.ResultNo
+WHERE (rv.ReviewStatus = 'Confirmed'
+       OR (ISNULL(rv.ReviewStatus, '') <> 'Rejected'
+           AND NOT EXISTS (SELECT 1 FROM AIResults x WHERE x.ImageId = r.ImageId AND x.ResultNo > r.ResultNo)))
+GROUP BY r.PredictedDisease ORDER BY r.PredictedDisease;
+
+-- 5.8 مرضى عندهم أكتر من مرض
+SELECT p.PatientId, p.FullName, COUNT(DISTINCT r.PredictedDisease) AS Diseases
+FROM AIResults r
+JOIN EyeImages i ON i.ImageId = r.ImageId
+JOIN Patients  p ON p.PatientId = i.PatientId
+LEFT JOIN DoctorReviews rv ON rv.ImageId = r.ImageId AND rv.ResultNo = r.ResultNo
+WHERE r.PredictedDisease <> 'Normal' AND (rv.ReviewStatus = 'Confirmed'
+       OR (ISNULL(rv.ReviewStatus, '') <> 'Rejected'
+           AND NOT EXISTS (SELECT 1 FROM AIResults x WHERE x.ImageId = r.ImageId AND x.ResultNo > r.ResultNo)))
+GROUP BY p.PatientId, p.FullName HAVING COUNT(DISTINCT r.PredictedDisease) > 1;
+
+-- 5.9 مرضى عندهم مرض ومالهمش حجز جاي (محتاجين متابعة)
+SELECT DISTINCT p.PatientId, p.FullName, u.Phone, r.PredictedDisease
+FROM AIResults r
+JOIN EyeImages i ON i.ImageId = r.ImageId
+JOIN Patients  p ON p.PatientId = i.PatientId
+JOIN Users     u ON u.UserId = p.UserId
+LEFT JOIN DoctorReviews rv ON rv.ImageId = r.ImageId AND rv.ResultNo = r.ResultNo
+WHERE r.PredictedDisease <> 'Normal' AND (rv.ReviewStatus = 'Confirmed'
+       OR (ISNULL(rv.ReviewStatus, '') <> 'Rejected'
+           AND NOT EXISTS (SELECT 1 FROM AIResults x WHERE x.ImageId = r.ImageId AND x.ResultNo > r.ResultNo)))
+  AND NOT EXISTS (SELECT 1 FROM Appointments a JOIN DoctorAvailabilities s ON s.SlotId = a.SlotId
+                  WHERE a.PatientId = p.PatientId AND a.Status = 'Scheduled' AND s.SlotDate >= CAST(GETDATE() AS DATE))
+ORDER BY p.FullName;
+
+-- 5.10 جودة الصور
+SELECT QualityStatus, COUNT(*) AS Images FROM EyeImages GROUP BY QualityStatus ORDER BY Images DESC;
 GO
 
 /* =============== 6) مراجعة الدكتور =============== */
@@ -181,6 +300,19 @@ FROM DoctorReviews rv
 JOIN Doctors d ON d.DoctorId = rv.DoctorId
 JOIN Appointments a ON a.AppointmentId = rv.FollowUpAppointmentId
 JOIN DoctorAvailabilities s ON s.SlotId = a.SlotId;
+
+-- 6.5 الدكتور بيتفق مع الـ AI قد إيه في كل مرض؟
+SELECT r.PredictedDisease,
+       SUM(CASE WHEN rv.ReviewStatus = 'Confirmed' THEN 1 ELSE 0 END) AS Confirmed,
+       SUM(CASE WHEN rv.ReviewStatus = 'Rejected'  THEN 1 ELSE 0 END) AS Rejected
+FROM DoctorReviews rv JOIN AIResults r ON r.ImageId = rv.ImageId AND r.ResultNo = rv.ResultNo
+WHERE rv.ReviewStatus IN ('Confirmed', 'Rejected')
+GROUP BY r.PredictedDisease ORDER BY r.PredictedDisease;
+
+-- 6.6 متوسط وقت رد كل دكتور بالساعات
+SELECT d.FullName, COUNT(*) AS Reviews, AVG(DATEDIFF(HOUR, rv.AssignedAt, rv.ReviewDate)) AS AvgHours
+FROM DoctorReviews rv JOIN Doctors d ON d.DoctorId = rv.DoctorId
+WHERE rv.ReviewDate IS NOT NULL GROUP BY d.DoctorId, d.FullName ORDER BY AvgHours;
 GO
 
 /* =============== 7) الروشتات =============== */
@@ -201,6 +333,15 @@ LEFT JOIN Medicines m ON m.Name = it.MedicineName
 LEFT JOIN PharmacyMedicines pm ON pm.MedicineId = m.MedicineId AND pm.Availability = 1
 LEFT JOIN Pharmacies ph ON ph.PharmacyId = pm.PharmacyId
 ORDER BY it.PrescriptionId;
+
+-- 7.3 أكتر الأدوية اللي بتتكتب في الروشتات
+SELECT MedicineName, COUNT(*) AS TimesPrescribed
+FROM PrescriptionItems GROUP BY MedicineName ORDER BY TimesPrescribed DESC, MedicineName;
+
+-- 7.4 كل دكتور كتب كام روشتة
+SELECT d.FullName, COUNT(pr.PrescriptionId) AS Prescriptions
+FROM Doctors d JOIN Prescriptions pr ON pr.DoctorId = d.DoctorId
+GROUP BY d.DoctorId, d.FullName ORDER BY Prescriptions DESC, d.FullName;
 GO
 
 /* =============== 8) الصيدليات والأدوية =============== */
@@ -232,6 +373,25 @@ SELECT MedicineId, Name, DosageForm FROM Medicines WHERE RequiresPrescription = 
 -- 8.5 الصيادلة وكل واحد شغال فين
 SELECT x.PharmacistId, u.Email, x.LicenseNo, x.HireDate, ph.Name AS Pharmacy
 FROM Pharmacists x JOIN Users u ON u.UserId = x.UserId JOIN Pharmacies ph ON ph.PharmacyId = x.PharmacyId;
+
+-- 8.6 أرخص صيدلية لكل دوا
+SELECT Medicine, Pharmacy, Location, Price
+FROM (SELECT m.Name AS Medicine, ph.Name AS Pharmacy, ph.Location, pm.Price,
+             ROW_NUMBER() OVER (PARTITION BY m.MedicineId ORDER BY pm.Price, ph.PharmacyId) AS RowNo
+      FROM PharmacyMedicines pm
+      JOIN Medicines m ON m.MedicineId = pm.MedicineId
+      JOIN Pharmacies ph ON ph.PharmacyId = pm.PharmacyId
+      WHERE pm.Availability = 1 AND pm.StockQuantity > 0 AND ph.VerificationStatus = 'Verified') x
+WHERE RowNo = 1 ORDER BY Medicine;
+
+-- 8.7 أدوية مش موجودة في أي صيدلية دلوقتي
+SELECT m.MedicineId, m.Name FROM Medicines m
+WHERE NOT EXISTS (SELECT 1 FROM PharmacyMedicines pm JOIN Pharmacies ph ON ph.PharmacyId = pm.PharmacyId
+                  WHERE pm.MedicineId = m.MedicineId AND pm.Availability = 1 AND pm.StockQuantity > 0
+                    AND ph.VerificationStatus = 'Verified');
+
+-- 8.8 الصيدليات اللي مستنية موافقة الأدمن
+SELECT PharmacyId, Name, Location, Phone FROM Pharmacies WHERE VerificationStatus = 'Pending';
 GO
 
 /* =============== 9) طلبات الأدوية =============== */
@@ -262,6 +422,19 @@ SELECT m.Name, SUM(i.Quantity) AS SoldQuantity
 FROM OrderItems i JOIN Medicines m ON m.MedicineId = i.MedicineId
 JOIN MedicineOrders o ON o.OrderId = i.OrderId
 WHERE o.Status <> 'Cancelled' GROUP BY m.Name ORDER BY SoldQuantity DESC;
+
+-- 9.5 عدد الطلبات في كل حالة
+SELECT Status, COUNT(*) AS Orders FROM MedicineOrders GROUP BY Status ORDER BY Orders DESC;
+
+-- 9.6 المبيعات في كل شهر
+SELECT FORMAT(OrderDate, 'yyyy-MM') AS [Month], COUNT(*) AS Orders, SUM(TotalPrice) AS Revenue
+FROM MedicineOrders WHERE Status <> 'Cancelled'
+GROUP BY FORMAT(OrderDate, 'yyyy-MM') ORDER BY [Month];
+
+-- 9.7 أكتر المرضى شراء
+SELECT TOP 10 p.FullName, COUNT(*) AS Orders, SUM(o.TotalPrice) AS TotalSpent
+FROM MedicineOrders o JOIN Patients p ON p.PatientId = o.PatientId
+WHERE o.Status <> 'Cancelled' GROUP BY p.PatientId, p.FullName ORDER BY TotalSpent DESC;
 GO
 
 /* =============== 10) الإشعارات وسجل النشاط =============== */
@@ -317,6 +490,15 @@ SELECT d.FullName, COUNT(a.AppointmentId) AS Appointments,
        DENSE_RANK() OVER (ORDER BY COUNT(a.AppointmentId) DESC) AS DoctorRank
 FROM Doctors d LEFT JOIN Appointments a ON a.DoctorId = d.DoctorId
 GROUP BY d.DoctorId, d.FullName ORDER BY DoctorRank, d.FullName;
+
+-- 11.5 مرضى دكتور معين وأمراضهم
+DECLARE @MyDoctorId INT = 1;
+SELECT DISTINCT p.PatientId, p.FullName, r.PredictedDisease, rv.ReviewStatus
+FROM DoctorReviews rv
+JOIN AIResults r ON r.ImageId = rv.ImageId AND r.ResultNo = rv.ResultNo
+JOIN EyeImages i ON i.ImageId = r.ImageId
+JOIN Patients  p ON p.PatientId = i.PatientId
+WHERE rv.DoctorId = @MyDoctorId ORDER BY p.FullName;
 GO
 
 /* =============== 12) التأكد إن الداتا سليمة =============== */

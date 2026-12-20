@@ -75,7 +75,71 @@ powershell -ExecutionPolicy Bypass -File scripts\run-demo.ps1
 | `DELETE /api/v1/doctors/me/slots/{slotId}` | دكتور | مسح ميعاد عمره ما اتحجز |
 
 شكل كل طلب بالتفصيل في صفحة Scalar وفي ملف `EyeCare.Api.http`.
-الصور والـ AI والروشتات والصيدليات **لسه ما اتعملوش**.
+### الكويريز: كل شاشة تطلب إيه؟
+
+كل اللي تحت `GET`، وبيرجّع الداتا بس. رقم الكويري هو رقمها في `docs/database/01-read-queries.sql`.
+
+**الدكتور والأدمن** (الأدمن بيشوف كل المرضى، والدكتور بيشوف مرضاه بس)
+
+| الرابط | بيجيب إيه | الكويري |
+|---|---|---|
+| `/api/v1/reports/patients-by-disease?disease=Cataract` | **الناس اللي عندهم مرض معين** | 5.5 و 5.9 |
+| `/api/v1/reports/diseases` | كل الأمراض بالعربي والإنجليزي وعدد المرضى | 5.3 و 5.6 |
+
+فلاتر الأولى (كلها اختيارية): `confirmedOnly=true` (الدكتور أكد)، `gender=Male|Female`، `minAge`، `maxAge`، `withoutAppointment=true` (مالهمش حجز جاي)، `page`، `pageSize`.
+هات أسماء الأمراض من `/reports/diseases`، واعرض `diseaseAr` للمستخدم، وابعت `disease` في الطلب.
+
+**المريض** (بيشوف بياناته هو بس)
+
+| الرابط | بيجيب إيه | الكويري |
+|---|---|---|
+| `/api/v1/patients/me/results` | صوري ونتيجة الـ AI ورأي الدكتور | 5.1 و 11.1 |
+| `/api/v1/patients/me/symptom-checks` | فحوصات الأعراض | 4.1 |
+| `/api/v1/patients/me/prescriptions` | روشتاتي بالأدوية | 7.1 |
+| `/api/v1/patients/me/prescriptions/{id}/pharmacies` | أدوية الروشتة موجودة فين وبكام | 7.2 |
+| `/api/v1/patients/me/orders` | طلباتي: `status` | 9.1 |
+| `/api/v1/appointments` | حجوزاتي | 3.3 |
+
+**الدكتور**
+
+| الرابط | بيجيب إيه | الكويري |
+|---|---|---|
+| `/api/v1/doctors/me/cases?status=Pending` | الحالات اللي مستنية رأيي | 6.1 و 6.2 و 6.4 |
+| `/api/v1/doctors/me/prescriptions` | الروشتات اللي كتبتها | 7.1 |
+| `/api/v1/doctors/me/slots` و `/api/v1/appointments` | جدولي وحجوزاتي | 3.4 |
+
+**الصيدلية**
+
+| الرابط | مين؟ | بيجيب إيه | الكويري |
+|---|---|---|---|
+| `/api/v1/pharmacies` | أي حد | الصيدليات: `name`, `location`, `delivery` | 8.1 |
+| `/api/v1/medicines` | أي حد | الأدوية وأقل سعر: `name`, `requiresPrescription` | 8.4 و 8.6 |
+| `/api/v1/medicines/{id}/pharmacies` | أي حد | مقارنة السعر، الأرخص الأول | 8.2 |
+| `/api/v1/pharmacies/me/orders` | صيدلي | طلبات صيدليتي: `status` | 9.1 و 9.2 |
+| `/api/v1/pharmacies/me/stock?maxQuantity=20` | صيدلي | الأدوية اللي قربت تخلص | 8.3 |
+
+**الأدمن** (كلها تبدأ بـ `/api/v1/admin`)
+
+| الرابط | بيجيب إيه | الكويري |
+|---|---|---|
+| `/dashboard` | أرقام الصفحة الأولى | 1.2 و 3.5 و 11.3 |
+| `/statistics` | أرقام الرسومات: الأعراض، الأمراض بالعمر والنوع، دقة الـ AI، ساعات الحجز، المبيعات بالشهر... | 1.8 و 2.5 و 3.8 و 4.3 و 5.7 و 5.10 و 6.5 و 7.3 و 9.5 و 9.6 |
+| `/patients` | ملخص كل مريض: `search` | 11.2 |
+| `/doctor-ranking` | الدكاترة حسب الحجوزات | 3.9 و 11.4 |
+| `/specialization-stats` | الدكاترة ومتوسط السعر في كل تخصص | 2.3 |
+| `/pharmacy-sales` و `/top-medicines` | المبيعات والأدوية الأكتر مبيعًا | 9.3 و 9.4 |
+| `/unreviewed-results?uncertainOnly=true` | نتايج محدش راجعها | 5.2 و 6.3 |
+| `/users` | المستخدمين: `role`, `isActive`, `isEmailVerified`, `search` | 1.1 و 1.4 |
+| `/doctors` و `/pharmacies` | المستنيين موافقة: `status` | 2.4 و 8.8 |
+| `/activity` | سجل النشاط | 10.3 |
+
+آخر 3 صفوف محتاجين صلاحية معينة عند الأدمن، وإلا يرجع 403. `admin01@eyecare.test` معاه كل الصلاحيات.
+
+**أي مستخدم داخل:** `/api/v1/notifications?unreadOnly=true` (10.1) و `/api/v1/notifications/unread-count` (10.2).
+
+باقي الكويريز في ملف الـ SQL للعرض في SSMS، ومالهاش رابط في الـ API. بعضها مقصود للأمان، زي التوكنات والباسورد.
+
+**لسه ما اتعملش:** إضافة وتعديل الروشتات والطلبات والمخزون، ورفع الصور، وتشغيل الـ AI، وموافقة الأدمن.
 
 ### خطوات الحجز في التطبيق
 
@@ -99,6 +163,9 @@ powershell -ExecutionPolicy Bypass -File scripts\run-demo.ps1
 | دكتور | `ahmed.ali@eyecare.test` |
 | صيدلي | `pharmacist@eyecare.test` |
 | أدمن | `admin@eyecare.test` |
+
+وكمان 20 حساب لكل دور: `patient01` لحد `patient20`، و `doctor01`، و `pharmacist01`، و `admin01` `@eyecare.test`.
+الداتا دي وهمية وبتنزل لوحدها أول ما السيرفر يشتغل. `patient19` و `patient20` والصيادلة من 17 لـ 20 مش بيدخلوا، عشان تجربوا الرفض.
 
 **حساب جديد؟** الإيميل مش بيتبعت بجد لسه. رابط التأكيد بيظهر في شاشة السيرفر.
 خد اللي بعد `token=` وابعته: `POST /api/v1/auth/verify-email` بـ `{ "token": "..." }`.
@@ -142,6 +209,14 @@ const booking = await api("/appointments", {
   token: session.accessToken,
   body: JSON.stringify({ slotId: slots[0].slotId, type: "InPerson" }),
 });
+
+// شاشة الأدمن: الناس اللي عندهم مياه بيضاء
+const admin = await api("/auth/login", {
+  method: "POST",
+  body: JSON.stringify({ email: "admin01@eyecare.test", password: "Password@123" }),
+});
+const cataract = await api("/reports/patients-by-disease?disease=Cataract", { token: admin.accessToken });
+cataract.items.forEach((p) => console.log(p.fullName, p.age, p.reviewStatus)); // cataract.totalCount = العدد
 ```
 
 ## 7. مثال موبايل (Flutter، باكدج `http`)
@@ -169,5 +244,6 @@ Future<void> demo() async {
       body: {'email': 'omar.khaled@eyecare.test', 'password': 'Password@123'});
   final me = await api('GET', '/auth/me', token: session['accessToken']);
   final doctors = await api('GET', '/doctors?city=Cairo'); // doctors['items']
+  final results = await api('GET', '/patients/me/results', token: session['accessToken']); // results['items']
 }
 ```

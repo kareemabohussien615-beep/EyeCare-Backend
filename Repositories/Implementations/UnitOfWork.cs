@@ -31,6 +31,12 @@ public class UnitOfWork : IUnitOfWork
         Notifications = new Repository<Notification>(context);
         ActivityLogs = new Repository<ActivityLog>(context);
         RefreshTokens = new Repository<RefreshToken>(context);
+        SymptomChecks = new Repository<SymptomCheck>(context);
+        PrescriptionItems = new Repository<PrescriptionItem>(context);
+        Medicines = new Repository<Medicine>(context);
+        PharmacyMedicines = new Repository<PharmacyMedicine>(context);
+        MedicineOrders = new Repository<MedicineOrder>(context);
+        OrderItems = new Repository<OrderItem>(context);
     }
 
     public IRepository<User> Users { get; }
@@ -68,6 +74,18 @@ public class UnitOfWork : IUnitOfWork
     public IRepository<ActivityLog> ActivityLogs { get; }
 
     public IRepository<RefreshToken> RefreshTokens { get; }
+
+    public IRepository<SymptomCheck> SymptomChecks { get; }
+
+    public IRepository<PrescriptionItem> PrescriptionItems { get; }
+
+    public IRepository<Medicine> Medicines { get; }
+
+    public IRepository<PharmacyMedicine> PharmacyMedicines { get; }
+
+    public IRepository<MedicineOrder> MedicineOrders { get; }
+
+    public IRepository<OrderItem> OrderItems { get; }
 
     public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {

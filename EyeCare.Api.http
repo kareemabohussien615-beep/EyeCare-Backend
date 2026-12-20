@@ -236,3 +236,47 @@ Content-Type: application/json
 {
   "status": "Completed"
 }
+
+### Reports - who has a disease (admin or doctor token)
+GET {{EyeCare.Api_HostAddress}}/api/v1/reports/patients-by-disease?disease=Cataract&confirmedOnly=false
+Authorization: Bearer PASTE_ACCESS_TOKEN
+
+### Reports - patients per disease, with Arabic names (admin or doctor token)
+GET {{EyeCare.Api_HostAddress}}/api/v1/reports/diseases
+Authorization: Bearer PASTE_ACCESS_TOKEN
+
+### Patient - my results (patient token)
+GET {{EyeCare.Api_HostAddress}}/api/v1/patients/me/results
+Authorization: Bearer PASTE_ACCESS_TOKEN
+
+### Patient - my prescriptions (patient token)
+GET {{EyeCare.Api_HostAddress}}/api/v1/patients/me/prescriptions
+Authorization: Bearer PASTE_ACCESS_TOKEN
+
+### Doctor - cases waiting for me (doctor token)
+GET {{EyeCare.Api_HostAddress}}/api/v1/doctors/me/cases?status=Pending
+Authorization: Bearer PASTE_ACCESS_TOKEN
+
+### Medicines - search, with the lowest price
+GET {{EyeCare.Api_HostAddress}}/api/v1/medicines?name=Nepafenac
+Accept: application/json
+
+### Pharmacies - search
+GET {{EyeCare.Api_HostAddress}}/api/v1/pharmacies?delivery=true
+Accept: application/json
+
+### Pharmacist - medicines running out (pharmacist token)
+GET {{EyeCare.Api_HostAddress}}/api/v1/pharmacies/me/stock?maxQuantity=20
+Authorization: Bearer PASTE_ACCESS_TOKEN
+
+### Admin - dashboard numbers (admin token)
+GET {{EyeCare.Api_HostAddress}}/api/v1/admin/dashboard
+Authorization: Bearer PASTE_ACCESS_TOKEN
+
+### Admin - numbers for charts (admin token)
+GET {{EyeCare.Api_HostAddress}}/api/v1/admin/statistics
+Authorization: Bearer PASTE_ACCESS_TOKEN
+
+### Notifications - unread (any token)
+GET {{EyeCare.Api_HostAddress}}/api/v1/notifications?unreadOnly=true
+Authorization: Bearer PASTE_ACCESS_TOKEN
