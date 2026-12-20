@@ -1,18 +1,30 @@
 using EyeCare.Api.Common.Constants;
 using EyeCare.Api.Common.Responses;
+using EyeCare.Api.DTOs.Admin;
 using EyeCare.Api.DTOs.Reports;
+using EyeCare.Api.Services.Administration;
 using EyeCare.Api.Services.Reports;
+using EyeCare.Api.Services.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EyeCare.Api.Controllers;
 
-/// <summary>Read-only lists and numbers for the admin dashboard.</summary>
+/// <summary>Lists, numbers and decisions for the admin dashboard.</summary>
 [ApiController]
-[Authorize(Roles = Roles.Admin)]
+[Authorize(Policy = PolicyNames.AdminOnly)]
 [Route("api/v1/admin")]
-public class AdminController(IReportService reports) : ControllerBase
+public class AdminController(
+    IReportService reports,
+    IAdminService admin,
+    ICurrentUserService currentUser) : ControllerBase
 {
+    /// <summary>Number of patients, and of doctors per verification status.</summary>
+    [HttpGet("stats")]
+    [ProducesResponseType<ApiResponse<AdminStatsDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Stats(CancellationToken cancellationToken) =>
+        Ok(ApiResponse<AdminStatsDto>.Ok(await reports.GetAdminStatsAsync(cancellationToken), "OK"));
+
     /// <summary>The numbers on the dashboard's first page.</summary>
     [HttpGet("dashboard")]
     [ProducesResponseType<ApiResponse<DashboardDto>>(StatusCodes.Status200OK)]
@@ -61,31 +73,68 @@ public class AdminController(IReportService reports) : ControllerBase
     public async Task<IActionResult> UnreviewedResults([FromQuery] AiResultsRequest request, CancellationToken cancellationToken) =>
         Ok(ApiResponse<PagedResult<UnreviewedResultDto>>.Ok(await reports.GetUnreviewedResultsAsync(request, cancellationToken)));
 
-    /// <summary>Accounts, filtered by role, isActive, isEmailVerified or part of the email.</summary>
+    /// <summary>Accounts, filtered by role, isActive, isEmailVerified or part of the email or name.</summary>
     [HttpGet("users")]
-    [Authorize(Policy = Policies.ManageUsers)]
+    [Authorize(Policy = PolicyNames.CanManageUsers)]
     [ProducesResponseType<ApiResponse<PagedResult<UserListItemDto>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Users([FromQuery] UserListRequest request, CancellationToken cancellationToken) =>
         Ok(ApiResponse<PagedResult<UserListItemDto>>.Ok(await reports.GetUsersAsync(request, cancellationToken)));
 
+    /// <summary>Enable or disable an account. This is also how a new pharmacist is approved.</summary>
+    [HttpPatch("users/{userId:int}/status")]
+    [Authorize(Policy = PolicyNames.CanManageUsers)]
+    public async Task<IActionResult> SetUserStatus(
+        int userId, UpdateUserStatusRequest request, CancellationToken cancellationToken)
+    {
+        await admin.SetUserStatusAsync(currentUser.UserId, userId, request.IsActive!.Value, cancellationToken);
+        return Ok(ApiResponse<object?>.Ok(null, "User status updated"));
+    }
+
     /// <summary>Doctors by verification status. The default is Pending.</summary>
     [HttpGet("doctors")]
-    [Authorize(Policy = Policies.ManageDoctors)]
+    [Authorize(Policy = PolicyNames.CanManageDoctors)]
     [ProducesResponseType<ApiResponse<PagedResult<DoctorVerificationDto>>>(StatusCodes.Status200OK)]
-    public async Task<IActionResult> Doctors([FromQuery] VerificationRequest request, CancellationToken cancellationToken) =>
+    public async Task<IActionResult> Doctors([FromQuery] DoctorVerificationListRequest request, CancellationToken cancellationToken) =>
         Ok(ApiResponse<PagedResult<DoctorVerificationDto>>.Ok(await reports.GetDoctorsByVerificationAsync(request, cancellationToken)));
+
+    /// <summary>One doctor, to review before the decision.</summary>
+    [HttpGet("doctors/{doctorId:int}")]
+    [Authorize(Policy = PolicyNames.CanManageDoctors)]
+    [ProducesResponseType<ApiResponse<DoctorDetailsDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Doctor(int doctorId, CancellationToken cancellationToken) =>
+        Ok(ApiResponse<DoctorDetailsDto>.Ok(await admin.GetDoctorAsync(doctorId, cancellationToken)));
+
+    /// <summary>Approve or reject a doctor. The doctor gets a notification.</summary>
+    [HttpPatch("doctors/{doctorId:int}/verification")]
+    [Authorize(Policy = PolicyNames.CanManageDoctors)]
+    public async Task<IActionResult> SetDoctorVerification(
+        int doctorId, UpdateDoctorVerificationRequest request, CancellationToken cancellationToken)
+    {
+        await admin.SetDoctorVerificationAsync(currentUser.UserId, doctorId, request, cancellationToken);
+        return Ok(ApiResponse<object?>.Ok(null, "Doctor verification updated"));
+    }
 
     /// <summary>Pharmacies by verification status. The default is Pending.</summary>
     [HttpGet("pharmacies")]
-    [Authorize(Policy = Policies.ManagePharmacies)]
+    [Authorize(Policy = PolicyNames.CanManagePharmacies)]
     [ProducesResponseType<ApiResponse<PagedResult<PharmacyVerificationDto>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Pharmacies([FromQuery] VerificationRequest request, CancellationToken cancellationToken) =>
         Ok(ApiResponse<PagedResult<PharmacyVerificationDto>>.Ok(await reports.GetPharmaciesByVerificationAsync(request, cancellationToken)));
 
-    /// <summary>Who did what and when, newest first.</summary>
-    [HttpGet("activity")]
-    [Authorize(Policy = Policies.MonitorActivity)]
+    /// <summary>Approve or reject a pharmacy.</summary>
+    [HttpPatch("pharmacies/{pharmacyId:int}/verification")]
+    [Authorize(Policy = PolicyNames.CanManagePharmacies)]
+    public async Task<IActionResult> SetPharmacyVerification(
+        int pharmacyId, UpdatePharmacyVerificationRequest request, CancellationToken cancellationToken)
+    {
+        await admin.SetPharmacyVerificationAsync(currentUser.UserId, pharmacyId, request.Status, cancellationToken);
+        return Ok(ApiResponse<object?>.Ok(null, "Pharmacy verification updated"));
+    }
+
+    /// <summary>Who did what and when, newest first. Filters: userId, from, to.</summary>
+    [HttpGet("activity-logs")]
+    [Authorize(Policy = PolicyNames.CanMonitorActivity)]
     [ProducesResponseType<ApiResponse<PagedResult<ActivityDto>>>(StatusCodes.Status200OK)]
-    public async Task<IActionResult> Activity([FromQuery] PageRequest request, CancellationToken cancellationToken) =>
+    public async Task<IActionResult> Activity([FromQuery] ActivityLogRequest request, CancellationToken cancellationToken) =>
         Ok(ApiResponse<PagedResult<ActivityDto>>.Ok(await reports.GetActivityAsync(request, cancellationToken)));
 }

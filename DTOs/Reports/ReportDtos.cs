@@ -133,7 +133,7 @@ public sealed class UserListRequest : PageRequest
 
     public bool? IsEmailVerified { get; init; }
 
-    /// <summary>Part of the email.</summary>
+    /// <summary>Part of the email or the full name.</summary>
     [MaxLength(200)]
     public string? Search { get; init; }
 }
@@ -142,17 +142,44 @@ public sealed record UserListItemDto(
     int UserId, string Email, string Role, string? FullName, string Phone,
     bool IsActive, bool IsEmailVerified, DateTime CreatedAt);
 
-public sealed class VerificationRequest : PageRequest
+public class VerificationRequest : PageRequest
 {
     [AllowedValues(null, VerificationStatuses.Pending, VerificationStatuses.Verified, VerificationStatuses.Rejected,
         ErrorMessage = "Status must be Pending, Verified or Rejected")]
     public string? Status { get; init; } = VerificationStatuses.Pending;
 }
 
+public sealed class DoctorVerificationListRequest : VerificationRequest
+{
+    /// <summary>Part of the name, email or license number.</summary>
+    [MaxLength(200)]
+    public string? Search { get; init; }
+}
+
 public sealed record DoctorVerificationDto(
-    int DoctorId, string FullName, string Email, string LicenseNo, string City, string SpecializationName, string VerificationStatus);
+    int DoctorId, int UserId, string FullName, string Email, string Phone, string LicenseNo, string City,
+    string Specialization, string VerificationStatus, DateTime CreatedAt);
 
 public sealed record PharmacyVerificationDto(
     int PharmacyId, string Name, string Location, string Phone, int Pharmacists, string VerificationStatus);
 
-public sealed record ActivityDto(int LogId, DateTime CreatedAt, string Email, string Role, string Action);
+public sealed class ActivityLogRequest : PageRequest, IValidatableObject
+{
+    public int? UserId { get; init; }
+
+    /// <summary>First day (UTC).</summary>
+    public DateOnly? From { get; init; }
+
+    /// <summary>Last day, included (UTC).</summary>
+    public DateOnly? To { get; init; }
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (From > To)
+        {
+            yield return new ValidationResult("From must not be after To", [nameof(From)]);
+        }
+    }
+}
+
+public sealed record ActivityDto(int LogId, int UserId, string Email, string Role, string Action, DateTime CreatedAt);

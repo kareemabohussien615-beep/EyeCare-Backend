@@ -1,6 +1,7 @@
 using EyeCare.Api.Common.Constants;
 using EyeCare.Api.Common.Responses;
 using EyeCare.Api.Common.Time;
+using EyeCare.Api.DTOs.Admin;
 using EyeCare.Api.DTOs.Reports;
 using EyeCare.Api.Models;
 using EyeCare.Api.Repositories.Interfaces;
@@ -118,6 +119,21 @@ public sealed class ReportService(IUnitOfWork uow) : IReportService
                 .OrderBy(g => g.Key)
                 .Select(g => new NameCountDto(g.Key, g.Count()))
                 .ToListAsync(cancellationToken));
+    }
+
+    public async Task<AdminStatsDto> GetAdminStatsAsync(CancellationToken cancellationToken = default)
+    {
+        var patients = await uow.Patients.Query().CountAsync(cancellationToken);
+        var doctors = await uow.Doctors.Query()
+            .GroupBy(d => d.VerificationStatus)
+            .ToDictionaryAsync(g => g.Key, g => g.Count(), cancellationToken);
+        var total = doctors.Values.Sum();
+
+        return new AdminStatsDto(patients + total, patients, new DoctorStatsDto(
+            total,
+            doctors.GetValueOrDefault(VerificationStatuses.Pending),
+            doctors.GetValueOrDefault(VerificationStatuses.Verified),
+            doctors.GetValueOrDefault(VerificationStatuses.Rejected)));
     }
 
     public async Task<StatisticsDto> GetStatisticsAsync(CancellationToken cancellationToken = default)
@@ -307,7 +323,9 @@ public sealed class ReportService(IUnitOfWork uow) : IReportService
         if (!string.IsNullOrWhiteSpace(request.Search))
         {
             var search = request.Search.Trim();
-            query = query.Where(u => u.Email.Contains(search));
+            query = query.Where(u => u.Email.Contains(search)
+                || (u.Patient != null && u.Patient.FullName.Contains(search))
+                || (u.Doctor != null && u.Doctor.FullName.Contains(search)));
         }
 
         return query
@@ -315,18 +333,30 @@ public sealed class ReportService(IUnitOfWork uow) : IReportService
             .Select(u => new UserListItemDto(
                 u.UserId, u.Email, u.Role,
                 u.Patient != null ? u.Patient.FullName : u.Doctor != null ? u.Doctor.FullName : null,
-                u.Phone, u.IsActive, u.IsEmailVerified, u.CreatedAt))
+                u.Phone, u.IsActive, u.IsEmailVerified, DateTime.SpecifyKind(u.CreatedAt, DateTimeKind.Utc)))
             .ToPagedResultAsync(request, cancellationToken);
     }
 
     public Task<PagedResult<DoctorVerificationDto>> GetDoctorsByVerificationAsync(
-        VerificationRequest request, CancellationToken cancellationToken = default)
+        DoctorVerificationListRequest request, CancellationToken cancellationToken = default)
     {
-        return uow.Doctors.Query().AsNoTracking()
-            .Where(d => request.Status == null || d.VerificationStatus == request.Status)
+        var query = uow.Doctors.Query().AsNoTracking()
+            .Where(d => request.Status == null || d.VerificationStatus == request.Status);
+
+        if (!string.IsNullOrWhiteSpace(request.Search))
+        {
+            var search = request.Search.Trim();
+            query = query.Where(d => d.FullName.Contains(search)
+                || d.User.Email.Contains(search)
+                || d.LicenseNo.Contains(search));
+        }
+
+        return query
             .OrderBy(d => d.DoctorId)
             .Select(d => new DoctorVerificationDto(
-                d.DoctorId, d.FullName, d.User.Email, d.LicenseNo, d.City, d.Specialization.Name, d.VerificationStatus))
+                d.DoctorId, d.UserId, d.FullName, d.User.Email, d.User.Phone, d.LicenseNo, d.City,
+                d.Specialization.Name, d.VerificationStatus,
+                DateTime.SpecifyKind(d.User.CreatedAt, DateTimeKind.Utc)))
             .ToPagedResultAsync(request, cancellationToken);
     }
 
@@ -345,11 +375,32 @@ public sealed class ReportService(IUnitOfWork uow) : IReportService
     }
 
     public Task<PagedResult<ActivityDto>> GetActivityAsync(
-        PageRequest request, CancellationToken cancellationToken = default)
+        ActivityLogRequest request, CancellationToken cancellationToken = default)
     {
-        return uow.ActivityLogs.Query().AsNoTracking()
+        var query = uow.ActivityLogs.Query().AsNoTracking();
+
+        if (request.UserId is int userId)
+        {
+            query = query.Where(l => l.UserId == userId);
+        }
+
+        if (request.From is DateOnly from)
+        {
+            var start = from.ToDateTime(TimeOnly.MinValue);
+            query = query.Where(l => l.CreatedAt >= start);
+        }
+
+        if (request.To is DateOnly to)
+        {
+            var end = to.ToDateTime(TimeOnly.MaxValue);
+            query = query.Where(l => l.CreatedAt <= end);
+        }
+
+        return query
             .OrderByDescending(l => l.CreatedAt).ThenByDescending(l => l.LogId)
-            .Select(l => new ActivityDto(l.LogId, l.CreatedAt, l.User.Email, l.User.Role, l.Action))
+            .Select(l => new ActivityDto(
+                l.LogId, l.UserId, l.User.Email, l.User.Role, l.Action,
+                DateTime.SpecifyKind(l.CreatedAt, DateTimeKind.Utc)))
             .ToPagedResultAsync(request, cancellationToken);
     }
 

@@ -4,6 +4,7 @@ using EyeCare.Api.DTOs.Auth;
 using EyeCare.Api.Models;
 using EyeCare.Api.Options;
 using EyeCare.Api.Repositories.Interfaces;
+using EyeCare.Api.Services.Activity;
 using EyeCare.Api.Services.Security;
 using Microsoft.Extensions.Options;
 
@@ -14,17 +15,20 @@ public sealed class AuthService : IAuthService
     private readonly IUnitOfWork _uow;
     private readonly IPasswordHasher _passwordHasher;
     private readonly IJwtTokenService _jwt;
+    private readonly IActivityLogService _activityLog;
     private readonly JwtSettings _settings;
 
     public AuthService(
         IUnitOfWork uow,
         IPasswordHasher passwordHasher,
         IJwtTokenService jwt,
+        IActivityLogService activityLog,
         IOptions<JwtSettings> options)
     {
         _uow = uow;
         _passwordHasher = passwordHasher;
         _jwt = jwt;
+        _activityLog = activityLog;
         _settings = options.Value;
     }
 
@@ -53,7 +57,9 @@ public sealed class AuthService : IAuthService
             throw new ForbiddenException(message, "ACCOUNT_DISABLED");
         }
 
-        return await IssueTokensAsync(user, null, ct);
+        var response = await IssueTokensAsync(user, null, ct);
+        await _activityLog.LogAsync(user.UserId, ActivityActions.UserLogin);
+        return response;
     }
 
     public async Task<AuthResponse> RefreshAsync(RefreshTokenRequest request, CancellationToken ct = default)
@@ -69,7 +75,7 @@ public sealed class AuthService : IAuthService
         // A revoked token was used again: revoke every token of this user.
         if (stored.RevokedAt is not null)
         {
-            await RevokeAllAsync(stored.UserId, ct);
+            await _uow.RefreshTokens.RevokeAllAsync(stored.UserId, ct);
             throw InvalidRefreshToken();
         }
 
@@ -102,6 +108,8 @@ public sealed class AuthService : IAuthService
         stored.RevokedAt = DateTime.UtcNow;
         _uow.RefreshTokens.Update(stored);
         await _uow.SaveChangesAsync(ct);
+
+        await _activityLog.LogAsync(stored.UserId, ActivityActions.UserLogout);
     }
 
     public async Task<UserDto> GetCurrentUserAsync(int userId, CancellationToken ct = default)
@@ -174,20 +182,6 @@ public sealed class AuthService : IAuthService
             default:
                 return new UserProfileInfo(null, null, null, null);
         }
-    }
-
-    private async Task RevokeAllAsync(int userId, CancellationToken ct)
-    {
-        var tokens = await _uow.RefreshTokens.FindAsync(t => t.UserId == userId && t.RevokedAt == null, ct);
-        var now = DateTime.UtcNow;
-
-        foreach (var token in tokens)
-        {
-            token.RevokedAt = now;
-            _uow.RefreshTokens.Update(token);
-        }
-
-        await _uow.SaveChangesAsync(ct);
     }
 
     private static UnauthorizedException InvalidRefreshToken()

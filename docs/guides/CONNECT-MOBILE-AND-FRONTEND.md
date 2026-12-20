@@ -43,10 +43,11 @@ powershell -ExecutionPolicy Bypass -File scripts\run-demo.ps1
 | 401 | `UNAUTHORIZED` | مفيش توكن، أو التوكن خلص |
 | 403 | `EMAIL_NOT_VERIFIED` | لازم يأكد الإيميل الأول |
 | 403 | `ACCOUNT_DISABLED` | الحساب موقوف، أو صيدلي مستني موافقة الأدمن |
+| 403 | `DOCTOR_NOT_VERIFIED` | دكتور لسه الأدمن ما وافقش عليه. اعرضله "حسابك تحت المراجعة"، وجرب `refresh` عشان لو اتوافق عليه |
 | 403 | `FORBIDDEN` | الدور ده مش مسموحله (مثلًا دكتور بيحاول يحجز) |
 | 404 | `NOT_FOUND` | مش موجود، أو مش بتاعك |
 | 409 | `SLOT_ALREADY_BOOKED` | حد حجز الميعاد قبلك. هات المواعيد الفاضية من الأول |
-| 429 | `TOO_MANY_REQUESTS` | الدخول مسموح 5 مرات في الدقيقة |
+| 429 | `TOO_MANY_REQUESTS` | الدخول وطلبات "نسيت الباسورد" مسموح 5 مرات في الدقيقة |
 
 ## 4. الـ API الموجود دلوقتي
 
@@ -61,6 +62,9 @@ powershell -ExecutionPolicy Bypass -File scripts\run-demo.ps1
 | `POST /api/v1/auth/refresh` | لا | توكن جديد |
 | `POST /api/v1/auth/logout` | أيوه | خروج |
 | `GET /api/v1/auth/me` | أيوه | بيانات المستخدم |
+| `POST /api/v1/auth/forgot-password` | لا | نسيت الباسورد: `email`. الرد واحد سواء الإيميل موجود أو لأ |
+| `POST /api/v1/auth/reset-password` | لا | باسورد جديد: `token` (من لينك الإيميل)، `newPassword` |
+| `POST /api/v1/auth/change-password` | أيوه | تغيير الباسورد: `currentPassword`, `newPassword` |
 | `GET /api/v1/specializations` | لا | التخصصات |
 | `GET /api/v1/doctors` | لا | بحث: `name`, `city`, `specializationId`, `page`, `pageSize` (لحد 50) |
 | `GET /api/v1/doctors/{id}` | لا | دكتور واحد |
@@ -75,6 +79,29 @@ powershell -ExecutionPolicy Bypass -File scripts\run-demo.ps1
 | `DELETE /api/v1/doctors/me/slots/{slotId}` | دكتور | مسح ميعاد عمره ما اتحجز |
 
 شكل كل طلب بالتفصيل في صفحة Scalar وفي ملف `EyeCare.Api.http`.
+
+**أي رابط مش مكتوب جنبه "لا" محتاج توكن**، وإلا يرجع 401.
+
+### قرارات الأدمن
+
+كلها تبدأ بـ `/api/v1/admin`، وكل واحدة محتاجة صلاحيتها عند الأدمن، وإلا يرجع 403.
+
+| الطلب | الصلاحية | بيعمل إيه |
+|---|---|---|
+| `GET /doctors/{doctorId}` | `canManageDoctors` | بيانات الدكتور كاملة للمراجعة |
+| `PATCH /doctors/{doctorId}/verification` | `canManageDoctors` | موافقة أو رفض: `status`, `reason`. الدكتور بيجيله إشعار |
+| `PATCH /users/{userId}/status` | `canManageUsers` | تشغيل أو إيقاف حساب: `isActive`. وبيها الصيدلي الجديد بيتوافق عليه |
+| `PATCH /pharmacies/{pharmacyId}/verification` | `canManagePharmacies` | موافقة أو رفض صيدلية: `status` |
+
+`status` واحد من: `Verified`، `Rejected`، `Pending`.
+
+**رحلة الدكتور الجديد:** يسجل، ويأكد الإيميل، ويدخل. لحد ما الأدمن يوافق، أي رابط خاص بالدكتور بيرجّع `DOCTOR_NOT_VERIFIED`،
+بس يقدر يفتح `/auth/me` و `/notifications` ويغيّر الباسورد. بعد الموافقة لازم التطبيق يعمل `refresh` (أو دخول جديد) عشان يفتح.
+
+**بعد تغيير الباسورد أو إيقاف الحساب** كل الأجهزة بتخرج: الـ `refreshToken` القديم بيقف على طول، والـ `accessToken` بيخلص خلال 15 دقيقة.
+
+**لينك "نسيت الباسورد"** بيفتح صفحة الموقع `/reset-password?token=...`، وصالح 30 دقيقة ومرة واحدة. الإيميل مش بيتبعت بجد لسه، واللينك بيظهر في شاشة السيرفر.
+
 ### الكويريز: كل شاشة تطلب إيه؟
 
 كل اللي تحت `GET`، وبيرجّع الداتا بس. رقم الكويري هو رقمها في `docs/database/01-read-queries.sql`.
@@ -122,6 +149,7 @@ powershell -ExecutionPolicy Bypass -File scripts\run-demo.ps1
 
 | الرابط | بيجيب إيه | الكويري |
 |---|---|---|
+| `/stats` | عدد المرضى والدكاترة حسب حالة الموافقة | 1.2 و 2.4 |
 | `/dashboard` | أرقام الصفحة الأولى | 1.2 و 3.5 و 11.3 |
 | `/statistics` | أرقام الرسومات: الأعراض، الأمراض بالعمر والنوع، دقة الـ AI، ساعات الحجز، المبيعات بالشهر... | 1.8 و 2.5 و 3.8 و 4.3 و 5.7 و 5.10 و 6.5 و 7.3 و 9.5 و 9.6 |
 | `/patients` | ملخص كل مريض: `search` | 11.2 |
@@ -130,16 +158,17 @@ powershell -ExecutionPolicy Bypass -File scripts\run-demo.ps1
 | `/pharmacy-sales` و `/top-medicines` | المبيعات والأدوية الأكتر مبيعًا | 9.3 و 9.4 |
 | `/unreviewed-results?uncertainOnly=true` | نتايج محدش راجعها | 5.2 و 6.3 |
 | `/users` | المستخدمين: `role`, `isActive`, `isEmailVerified`, `search` | 1.1 و 1.4 |
-| `/doctors` و `/pharmacies` | المستنيين موافقة: `status` | 2.4 و 8.8 |
-| `/activity` | سجل النشاط | 10.3 |
+| `/doctors` | المستنيين موافقة: `status`, `search` | 2.4 |
+| `/pharmacies` | المستنيين موافقة: `status` | 8.8 |
+| `/activity-logs` | سجل النشاط: `userId`, `from`, `to` | 10.3 |
 
-آخر 3 صفوف محتاجين صلاحية معينة عند الأدمن، وإلا يرجع 403. `admin01@eyecare.test` معاه كل الصلاحيات.
+آخر 4 صفوف محتاجين صلاحية معينة عند الأدمن، وإلا يرجع 403. `admin01@eyecare.test` معاه كل الصلاحيات.
 
 **أي مستخدم داخل:** `/api/v1/notifications?unreadOnly=true` (10.1) و `/api/v1/notifications/unread-count` (10.2).
 
 باقي الكويريز في ملف الـ SQL للعرض في SSMS، ومالهاش رابط في الـ API. بعضها مقصود للأمان، زي التوكنات والباسورد.
 
-**لسه ما اتعملش:** إضافة وتعديل الروشتات والطلبات والمخزون، ورفع الصور، وتشغيل الـ AI، وموافقة الأدمن.
+**لسه ما اتعملش:** إضافة وتعديل الروشتات والطلبات والمخزون، ورفع الصور، وتشغيل الـ AI، وتعديل بيانات البروفايل.
 
 ### خطوات الحجز في التطبيق
 

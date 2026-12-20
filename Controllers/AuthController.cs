@@ -1,8 +1,8 @@
 using EyeCare.Api.Common.Constants;
-using EyeCare.Api.Common.Exceptions;
 using EyeCare.Api.Common.Responses;
 using EyeCare.Api.DTOs.Auth;
 using EyeCare.Api.Services.Auth;
+using EyeCare.Api.Services.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -18,15 +18,21 @@ public class AuthController : ControllerBase
     private readonly IAuthService _authService;
     private readonly IEmailVerificationService _emailVerificationService;
     private readonly IRegistrationService _registrationService;
+    private readonly IPasswordService _passwordService;
+    private readonly ICurrentUserService _currentUser;
 
     public AuthController(
         IAuthService authService,
         IEmailVerificationService emailVerificationService,
-        IRegistrationService registrationService)
+        IRegistrationService registrationService,
+        IPasswordService passwordService,
+        ICurrentUserService currentUser)
     {
         _authService = authService;
         _emailVerificationService = emailVerificationService;
         _registrationService = registrationService;
+        _passwordService = passwordService;
+        _currentUser = currentUser;
     }
 
     [HttpPost("register/patient")]
@@ -83,14 +89,7 @@ public class AuthController : ControllerBase
     [Authorize]
     public async Task<IActionResult> Me(CancellationToken cancellationToken)
     {
-        var sub = User.FindFirst("sub")?.Value;
-
-        if (!int.TryParse(sub, out var userId))
-        {
-            throw new UnauthorizedException();
-        }
-
-        var result = await _authService.GetCurrentUserAsync(userId, cancellationToken);
+        var result = await _authService.GetCurrentUserAsync(_currentUser.UserId, cancellationToken);
         return Ok(ApiResponse<UserDto>.Ok(result));
     }
 
@@ -113,5 +112,34 @@ public class AuthController : ControllerBase
         return Ok(ApiResponse<object?>.Ok(
             null,
             "If the account exists and is not verified, a new verification email has been sent."));
+    }
+
+    /// <summary>Email a password reset link. Always the same answer, whether the email exists or not.</summary>
+    [HttpPost("forgot-password")]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.Auth)]
+    public async Task<IActionResult> ForgotPassword(ForgotPasswordRequest request, CancellationToken cancellationToken)
+    {
+        await _passwordService.ForgotAsync(request, cancellationToken);
+        return Ok(ApiResponse<object?>.Ok(null, "If the email exists, a reset link has been sent."));
+    }
+
+    /// <summary>Choose a new password with the token from the email.</summary>
+    [HttpPost("reset-password")]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.Auth)]
+    public async Task<IActionResult> ResetPassword(ResetPasswordRequest request, CancellationToken cancellationToken)
+    {
+        await _passwordService.ResetAsync(request, cancellationToken);
+        return Ok(ApiResponse<object?>.Ok(null, "Password reset. Please log in with the new password."));
+    }
+
+    /// <summary>Change the signed-in user's password. Every device must log in again.</summary>
+    [HttpPost("change-password")]
+    [Authorize]
+    public async Task<IActionResult> ChangePassword(ChangePasswordRequest request, CancellationToken cancellationToken)
+    {
+        await _passwordService.ChangeAsync(_currentUser.UserId, request, cancellationToken);
+        return Ok(ApiResponse<object?>.Ok(null, "Password changed. Please log in again."));
     }
 }

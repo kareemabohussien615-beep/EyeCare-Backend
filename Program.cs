@@ -20,8 +20,8 @@ if (app.Environment.IsDevelopment())
     await DevDataSeeder.SeedAsync(app.Services);
     await DevSlotSeeder.SeedAsync(app.Services);
     await DevSampleDataSeeder.SeedAsync(app.Services);
-    app.MapOpenApi();
-    app.MapScalarApiReference();
+    app.MapOpenApi().AllowAnonymous();
+    app.MapScalarApiReference().AllowAnonymous();
 }
 
 app.UseRequestLogging();
