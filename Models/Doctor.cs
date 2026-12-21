@@ -22,7 +22,7 @@ public class Doctor : BaseEntity
 
     public string? Bio { get; set; }
 
-    public bool IsVerified { get; set; }
+    public string VerificationStatus { get; set; } = EyeCare.Api.Common.Constants.VerificationStatus.Pending;
 
     public int SpecializationId { get; set; }
 

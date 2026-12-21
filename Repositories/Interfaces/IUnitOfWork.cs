@@ -28,5 +28,28 @@ public interface IUnitOfWork
 
     IRepository<Prescription> Prescriptions { get; }
 
+    IRepository<Admin> Admins { get; }
+
+    IRepository<Pharmacist> Pharmacists { get; }
+
+    IRepository<Pharmacy> Pharmacies { get; }
+
+    IRepository<PasswordResetToken> PasswordResetTokens { get; }
+
+    IRepository<EmailVerificationToken> EmailVerificationTokens { get; }
+
+    IRepository<Notification> Notifications { get; }
+
+    IRepository<ActivityLog> ActivityLogs { get; }
+
+    IRepository<RefreshToken> RefreshTokens { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Runs the operation inside a database transaction, saves pending changes and commits.
+    /// Rolls back if the operation or save fails. Joins the current transaction when one
+    /// is already active.
+    /// </summary>
+    Task ExecuteInTransactionAsync(Func<Task> operation);
 }
