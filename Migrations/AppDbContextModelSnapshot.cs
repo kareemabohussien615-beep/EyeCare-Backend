@@ -17,7 +17,7 @@ namespace EyeCare.Api.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -415,9 +415,6 @@ namespace EyeCare.Api.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
 
-                    b.Property<bool>("IsVerified")
-                        .HasColumnType("bit");
-
                     b.Property<string>("LicenseNo")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -428,6 +425,13 @@ namespace EyeCare.Api.Migrations
 
                     b.Property<int>("UserId")
                         .HasColumnType("int");
+
+                    b.Property<string>("VerificationStatus")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("Pending");
 
                     b.HasKey("DoctorId");
 
@@ -442,6 +446,8 @@ namespace EyeCare.Api.Migrations
                     b.ToTable("Doctors", null, t =>
                         {
                             t.HasCheckConstraint("CK_Doctors_ConsultationFee", "[ConsultationFee] >= 0");
+
+                            t.HasCheckConstraint("CK_Doctors_VerificationStatus", "[VerificationStatus] IN ('Pending', 'Verified', 'Rejected')");
                         });
 
                     b.HasData(
@@ -452,10 +458,10 @@ namespace EyeCare.Api.Migrations
                             City = "Cairo",
                             ConsultationFee = 350m,
                             FullName = "Dr. Ahmed Ali",
-                            IsVerified = true,
                             LicenseNo = "EG-OPH-1001",
                             SpecializationId = 1,
-                            UserId = 1
+                            UserId = 1,
+                            VerificationStatus = "Verified"
                         },
                         new
                         {
@@ -464,10 +470,10 @@ namespace EyeCare.Api.Migrations
                             City = "Giza",
                             ConsultationFee = 300m,
                             FullName = "Dr. Mona Hassan",
-                            IsVerified = true,
                             LicenseNo = "EG-OPH-1002",
                             SpecializationId = 2,
-                            UserId = 2
+                            UserId = 2,
+                            VerificationStatus = "Verified"
                         },
                         new
                         {
@@ -476,10 +482,10 @@ namespace EyeCare.Api.Migrations
                             City = "Alexandria",
                             ConsultationFee = 400m,
                             FullName = "Dr. Omar Samir",
-                            IsVerified = true,
                             LicenseNo = "EG-OPH-1003",
                             SpecializationId = 3,
-                            UserId = 3
+                            UserId = 3,
+                            VerificationStatus = "Verified"
                         },
                         new
                         {
@@ -488,10 +494,10 @@ namespace EyeCare.Api.Migrations
                             City = "Cairo",
                             ConsultationFee = 450m,
                             FullName = "Dr. Sara Adel",
-                            IsVerified = true,
                             LicenseNo = "EG-OPH-1004",
                             SpecializationId = 4,
-                            UserId = 4
+                            UserId = 4,
+                            VerificationStatus = "Verified"
                         },
                         new
                         {
@@ -500,10 +506,10 @@ namespace EyeCare.Api.Migrations
                             City = "Cairo",
                             ConsultationFee = 500m,
                             FullName = "Dr. Khaled Nabil",
-                            IsVerified = true,
                             LicenseNo = "EG-OPH-1005",
                             SpecializationId = 5,
-                            UserId = 5
+                            UserId = 5,
+                            VerificationStatus = "Verified"
                         },
                         new
                         {
@@ -512,10 +518,10 @@ namespace EyeCare.Api.Migrations
                             City = "Giza",
                             ConsultationFee = 380m,
                             FullName = "Dr. Heba Mostafa",
-                            IsVerified = true,
                             LicenseNo = "EG-OPH-1006",
                             SpecializationId = 1,
-                            UserId = 6
+                            UserId = 6,
+                            VerificationStatus = "Verified"
                         },
                         new
                         {
@@ -524,10 +530,10 @@ namespace EyeCare.Api.Migrations
                             City = "Alexandria",
                             ConsultationFee = 320m,
                             FullName = "Dr. Youssef Tarek",
-                            IsVerified = true,
                             LicenseNo = "EG-OPH-1007",
                             SpecializationId = 2,
-                            UserId = 7
+                            UserId = 7,
+                            VerificationStatus = "Verified"
                         },
                         new
                         {
@@ -536,10 +542,10 @@ namespace EyeCare.Api.Migrations
                             City = "Cairo",
                             ConsultationFee = 420m,
                             FullName = "Dr. Nada Ibrahim",
-                            IsVerified = true,
                             LicenseNo = "EG-OPH-1008",
                             SpecializationId = 3,
-                            UserId = 8
+                            UserId = 8,
+                            VerificationStatus = "Verified"
                         },
                         new
                         {
@@ -548,10 +554,10 @@ namespace EyeCare.Api.Migrations
                             City = "Giza",
                             ConsultationFee = 360m,
                             FullName = "Dr. Mahmoud Fathy",
-                            IsVerified = true,
                             LicenseNo = "EG-OPH-1009",
                             SpecializationId = 4,
-                            UserId = 9
+                            UserId = 9,
+                            VerificationStatus = "Verified"
                         },
                         new
                         {
@@ -560,10 +566,10 @@ namespace EyeCare.Api.Migrations
                             City = "Cairo",
                             ConsultationFee = 250m,
                             FullName = "Dr. Rania Said",
-                            IsVerified = true,
                             LicenseNo = "EG-OPH-1010",
                             SpecializationId = 6,
-                            UserId = 10
+                            UserId = 10,
+                            VerificationStatus = "Verified"
                         });
                 });
 
@@ -827,6 +833,38 @@ namespace EyeCare.Api.Migrations
                             ResultNo = 2,
                             ReviewStatus = "Pending"
                         });
+                });
+
+            modelBuilder.Entity("EyeCare.Api.Models.EmailVerificationToken", b =>
+                {
+                    b.Property<int>("EmailVerificationTokenId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("EmailVerificationTokenId"));
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("UsedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("EmailVerificationTokenId");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("EmailVerificationTokens");
                 });
 
             modelBuilder.Entity("EyeCare.Api.Models.EyeImage", b =>
@@ -1669,6 +1707,45 @@ namespace EyeCare.Api.Migrations
                         });
                 });
 
+            modelBuilder.Entity("EyeCare.Api.Models.RefreshToken", b =>
+                {
+                    b.Property<int>("RefreshTokenId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("RefreshTokenId"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ReplacedByTokenHash")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("RevokedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("RefreshTokenId");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("RefreshTokens");
+                });
+
             modelBuilder.Entity("EyeCare.Api.Models.Specialization", b =>
                 {
                     b.Property<int>("SpecializationId")
@@ -1837,6 +1914,11 @@ namespace EyeCare.Api.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(true);
 
+                    b.Property<bool>("IsEmailVerified")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
                     b.Property<string>("PasswordHash")
                         .IsRequired()
                         .HasMaxLength(500)
@@ -1869,6 +1951,7 @@ namespace EyeCare.Api.Migrations
                             CreatedAt = new DateTime(2026, 11, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             Email = "admin@eyecare.test",
                             IsActive = true,
+                            IsEmailVerified = true,
                             PasswordHash = "test-hash",
                             Phone = "01000000016",
                             Role = "Admin"
@@ -1879,6 +1962,7 @@ namespace EyeCare.Api.Migrations
                             CreatedAt = new DateTime(2026, 11, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             Email = "pharmacist@eyecare.test",
                             IsActive = true,
+                            IsEmailVerified = true,
                             PasswordHash = "test-hash",
                             Phone = "01000000017",
                             Role = "Pharmacist"
@@ -1889,6 +1973,7 @@ namespace EyeCare.Api.Migrations
                             CreatedAt = new DateTime(2025, 1, 10, 8, 0, 0, 0, DateTimeKind.Utc),
                             Email = "ahmed.ali@eyecare.test",
                             IsActive = true,
+                            IsEmailVerified = true,
                             PasswordHash = "demo-hash-001",
                             Phone = "+20-100-000-0001",
                             Role = "Doctor"
@@ -1899,6 +1984,7 @@ namespace EyeCare.Api.Migrations
                             CreatedAt = new DateTime(2025, 1, 11, 9, 0, 0, 0, DateTimeKind.Utc),
                             Email = "mona.hassan@eyecare.test",
                             IsActive = true,
+                            IsEmailVerified = true,
                             PasswordHash = "demo-hash-002",
                             Phone = "+20-100-000-0002",
                             Role = "Doctor"
@@ -1909,6 +1995,7 @@ namespace EyeCare.Api.Migrations
                             CreatedAt = new DateTime(2025, 1, 12, 10, 0, 0, 0, DateTimeKind.Utc),
                             Email = "omar.samir@eyecare.test",
                             IsActive = true,
+                            IsEmailVerified = true,
                             PasswordHash = "demo-hash-003",
                             Phone = "+20-100-000-0003",
                             Role = "Doctor"
@@ -1919,6 +2006,7 @@ namespace EyeCare.Api.Migrations
                             CreatedAt = new DateTime(2025, 1, 13, 8, 30, 0, 0, DateTimeKind.Utc),
                             Email = "sara.adel@eyecare.test",
                             IsActive = true,
+                            IsEmailVerified = true,
                             PasswordHash = "demo-hash-004",
                             Phone = "+20-100-000-0004",
                             Role = "Doctor"
@@ -1929,6 +2017,7 @@ namespace EyeCare.Api.Migrations
                             CreatedAt = new DateTime(2025, 1, 14, 9, 30, 0, 0, DateTimeKind.Utc),
                             Email = "khaled.nabil@eyecare.test",
                             IsActive = true,
+                            IsEmailVerified = true,
                             PasswordHash = "demo-hash-005",
                             Phone = "+20-100-000-0005",
                             Role = "Doctor"
@@ -1939,6 +2028,7 @@ namespace EyeCare.Api.Migrations
                             CreatedAt = new DateTime(2025, 1, 15, 10, 30, 0, 0, DateTimeKind.Utc),
                             Email = "heba.mostafa@eyecare.test",
                             IsActive = true,
+                            IsEmailVerified = true,
                             PasswordHash = "demo-hash-006",
                             Phone = "+20-100-000-0006",
                             Role = "Doctor"
@@ -1949,6 +2039,7 @@ namespace EyeCare.Api.Migrations
                             CreatedAt = new DateTime(2025, 1, 16, 8, 15, 0, 0, DateTimeKind.Utc),
                             Email = "youssef.tarek@eyecare.test",
                             IsActive = true,
+                            IsEmailVerified = true,
                             PasswordHash = "demo-hash-007",
                             Phone = "+20-100-000-0007",
                             Role = "Doctor"
@@ -1959,6 +2050,7 @@ namespace EyeCare.Api.Migrations
                             CreatedAt = new DateTime(2025, 1, 17, 9, 15, 0, 0, DateTimeKind.Utc),
                             Email = "nada.ibrahim@eyecare.test",
                             IsActive = true,
+                            IsEmailVerified = true,
                             PasswordHash = "demo-hash-008",
                             Phone = "+20-100-000-0008",
                             Role = "Doctor"
@@ -1969,6 +2061,7 @@ namespace EyeCare.Api.Migrations
                             CreatedAt = new DateTime(2025, 1, 18, 10, 15, 0, 0, DateTimeKind.Utc),
                             Email = "mahmoud.fathy@eyecare.test",
                             IsActive = true,
+                            IsEmailVerified = true,
                             PasswordHash = "demo-hash-009",
                             Phone = "+20-100-000-0009",
                             Role = "Doctor"
@@ -1979,6 +2072,7 @@ namespace EyeCare.Api.Migrations
                             CreatedAt = new DateTime(2025, 1, 19, 8, 45, 0, 0, DateTimeKind.Utc),
                             Email = "rania.said@eyecare.test",
                             IsActive = true,
+                            IsEmailVerified = true,
                             PasswordHash = "demo-hash-010",
                             Phone = "+20-100-000-0010",
                             Role = "Doctor"
@@ -1989,6 +2083,7 @@ namespace EyeCare.Api.Migrations
                             CreatedAt = new DateTime(2025, 2, 1, 11, 0, 0, 0, DateTimeKind.Utc),
                             Email = "omar.khaled@eyecare.test",
                             IsActive = true,
+                            IsEmailVerified = true,
                             PasswordHash = "demo-hash-011",
                             Phone = "+20-101-000-0011",
                             Role = "Patient"
@@ -1999,6 +2094,7 @@ namespace EyeCare.Api.Migrations
                             CreatedAt = new DateTime(2025, 2, 2, 12, 0, 0, 0, DateTimeKind.Utc),
                             Email = "salma.mostafa@eyecare.test",
                             IsActive = true,
+                            IsEmailVerified = true,
                             PasswordHash = "demo-hash-012",
                             Phone = "+20-101-000-0012",
                             Role = "Patient"
@@ -2009,6 +2105,7 @@ namespace EyeCare.Api.Migrations
                             CreatedAt = new DateTime(2025, 2, 3, 13, 0, 0, 0, DateTimeKind.Utc),
                             Email = "yousef.adel@eyecare.test",
                             IsActive = true,
+                            IsEmailVerified = true,
                             PasswordHash = "demo-hash-013",
                             Phone = "+20-101-000-0013",
                             Role = "Patient"
@@ -2019,6 +2116,7 @@ namespace EyeCare.Api.Migrations
                             CreatedAt = new DateTime(2025, 2, 4, 14, 0, 0, 0, DateTimeKind.Utc),
                             Email = "nour.hassan@eyecare.test",
                             IsActive = true,
+                            IsEmailVerified = true,
                             PasswordHash = "demo-hash-014",
                             Phone = "+20-101-000-0014",
                             Role = "Patient"
@@ -2029,6 +2127,7 @@ namespace EyeCare.Api.Migrations
                             CreatedAt = new DateTime(2025, 2, 5, 15, 0, 0, 0, DateTimeKind.Utc),
                             Email = "karim.tarek@eyecare.test",
                             IsActive = true,
+                            IsEmailVerified = true,
                             PasswordHash = "demo-hash-015",
                             Phone = "+20-101-000-0015",
                             Role = "Patient"
@@ -2149,6 +2248,17 @@ namespace EyeCare.Api.Migrations
                     b.Navigation("Doctor");
 
                     b.Navigation("FollowUpAppointment");
+                });
+
+            modelBuilder.Entity("EyeCare.Api.Models.EmailVerificationToken", b =>
+                {
+                    b.HasOne("EyeCare.Api.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("EyeCare.Api.Models.EyeImage", b =>
@@ -2313,6 +2423,17 @@ namespace EyeCare.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("Prescription");
+                });
+
+            modelBuilder.Entity("EyeCare.Api.Models.RefreshToken", b =>
+                {
+                    b.HasOne("EyeCare.Api.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("EyeCare.Api.Models.SymptomCheck", b =>

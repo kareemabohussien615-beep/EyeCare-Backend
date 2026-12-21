@@ -1,3 +1,4 @@
+using EyeCare.Api.Common.Constants;
 using EyeCare.Api.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -9,9 +10,14 @@ public class DoctorConfiguration : IEntityTypeConfiguration<Doctor>
     public void Configure(EntityTypeBuilder<Doctor> builder)
     {
         builder.ToTable("Doctors", table =>
+        {
             table.HasCheckConstraint(
                 "CK_Doctors_ConsultationFee",
-                "[ConsultationFee] >= 0"));
+                "[ConsultationFee] >= 0");
+            table.HasCheckConstraint(
+                "CK_Doctors_VerificationStatus",
+                $"[VerificationStatus] IN ('{VerificationStatus.Pending}', '{VerificationStatus.Verified}', '{VerificationStatus.Rejected}')");
+        });
 
         builder.HasKey(d => d.DoctorId);
 
@@ -37,6 +43,11 @@ public class DoctorConfiguration : IEntityTypeConfiguration<Doctor>
 
         builder.Property(d => d.Bio)
             .HasMaxLength(1000);
+
+        builder.Property(d => d.VerificationStatus)
+            .IsRequired()
+            .HasMaxLength(20)
+            .HasDefaultValue(VerificationStatus.Pending);
 
         builder.HasIndex(d => d.UserId)
             .IsUnique();
@@ -64,7 +75,7 @@ public class DoctorConfiguration : IEntityTypeConfiguration<Doctor>
                 City = "Cairo",
                 ConsultationFee = 350m,
                 Bio = "Retina specialist with 12 years of experience.",
-                IsVerified = true,
+                VerificationStatus = VerificationStatus.Verified,
                 SpecializationId = 1
             },
             new Doctor
@@ -76,7 +87,7 @@ public class DoctorConfiguration : IEntityTypeConfiguration<Doctor>
                 City = "Giza",
                 ConsultationFee = 300m,
                 Bio = "Cornea and refractive surgery specialist.",
-                IsVerified = true,
+                VerificationStatus = VerificationStatus.Verified,
                 SpecializationId = 2
             },
             new Doctor
@@ -88,7 +99,7 @@ public class DoctorConfiguration : IEntityTypeConfiguration<Doctor>
                 City = "Alexandria",
                 ConsultationFee = 400m,
                 Bio = "Glaucoma consultant focused on early detection.",
-                IsVerified = true,
+                VerificationStatus = VerificationStatus.Verified,
                 SpecializationId = 3
             },
             new Doctor
@@ -100,7 +111,7 @@ public class DoctorConfiguration : IEntityTypeConfiguration<Doctor>
                 City = "Cairo",
                 ConsultationFee = 450m,
                 Bio = "Cataract surgeon.",
-                IsVerified = true,
+                VerificationStatus = VerificationStatus.Verified,
                 SpecializationId = 4
             },
             new Doctor
@@ -112,7 +123,7 @@ public class DoctorConfiguration : IEntityTypeConfiguration<Doctor>
                 City = "Cairo",
                 ConsultationFee = 500m,
                 Bio = "Pediatric ophthalmology consultant.",
-                IsVerified = true,
+                VerificationStatus = VerificationStatus.Verified,
                 SpecializationId = 5
             },
             new Doctor
@@ -124,7 +135,7 @@ public class DoctorConfiguration : IEntityTypeConfiguration<Doctor>
                 City = "Giza",
                 ConsultationFee = 380m,
                 Bio = "Retina and vitreous specialist.",
-                IsVerified = true,
+                VerificationStatus = VerificationStatus.Verified,
                 SpecializationId = 1
             },
             new Doctor
@@ -136,7 +147,7 @@ public class DoctorConfiguration : IEntityTypeConfiguration<Doctor>
                 City = "Alexandria",
                 ConsultationFee = 320m,
                 Bio = "Cornea specialist.",
-                IsVerified = true,
+                VerificationStatus = VerificationStatus.Verified,
                 SpecializationId = 2
             },
             new Doctor
@@ -148,7 +159,7 @@ public class DoctorConfiguration : IEntityTypeConfiguration<Doctor>
                 City = "Cairo",
                 ConsultationFee = 420m,
                 Bio = "Glaucoma specialist.",
-                IsVerified = true,
+                VerificationStatus = VerificationStatus.Verified,
                 SpecializationId = 3
             },
             new Doctor
@@ -160,7 +171,7 @@ public class DoctorConfiguration : IEntityTypeConfiguration<Doctor>
                 City = "Giza",
                 ConsultationFee = 360m,
                 Bio = "Cataract and lens specialist.",
-                IsVerified = true,
+                VerificationStatus = VerificationStatus.Verified,
                 SpecializationId = 4
             },
             new Doctor
@@ -172,7 +183,7 @@ public class DoctorConfiguration : IEntityTypeConfiguration<Doctor>
                 City = "Cairo",
                 ConsultationFee = 250m,
                 Bio = "General ophthalmology.",
-                IsVerified = true,
+                VerificationStatus = VerificationStatus.Verified,
                 SpecializationId = 6
             });
     }

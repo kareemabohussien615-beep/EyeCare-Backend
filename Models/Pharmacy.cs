@@ -8,5 +8,5 @@ public class Pharmacy : BaseEntity
     public string Phone { get; set; } = string.Empty;
     public bool DeliveryService { get; set; }
     public string WorkingHours { get; set; } = string.Empty;
-    public string VerificationStatus { get; set; } = "Pending";
+    public string VerificationStatus { get; set; } = EyeCare.Api.Common.Constants.VerificationStatus.Pending;
 }
