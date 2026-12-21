@@ -1,6 +1,10 @@
 @EyeCare.Api_HostAddress = http://localhost:5214
 
-GET {{EyeCare.Api_HostAddress}}/weatherforecast/
+# The template endpoint was removed in M1.
+# Add requests for real endpoints here as each task is implemented.
+
+# Unknown route: verifies the unified 404 envelope.
+GET {{EyeCare.Api_HostAddress}}/api/v1/does-not-exist
 Accept: application/json
 
 ###
