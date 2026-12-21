@@ -8,3 +8,9 @@ GET {{EyeCare.Api_HostAddress}}/api/v1/does-not-exist
 Accept: application/json
 
 ###
+
+# M2 health check: returns 200 with the unified envelope when the API is healthy.
+GET {{EyeCare.Api_HostAddress}}/health
+Accept: application/json
+
+###

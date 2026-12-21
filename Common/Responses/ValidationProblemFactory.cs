@@ -42,7 +42,7 @@ public static class ValidationProblemFactory
                 continue;
             }
 
-            var field = NormalizeFieldName(entry.Key);
+            var field = FieldNameNormalizer.Normalize(entry.Key);
             foreach (var error in entry.Value.Errors)
             {
                 var message = error.ErrorMessage ?? string.Empty;
@@ -92,41 +92,5 @@ public static class ValidationProblemFactory
         return string.IsNullOrWhiteSpace(message)
             ? "The value is invalid."
             : message;
-    }
-
-    private static string NormalizeFieldName(string key)
-    {
-        if (string.IsNullOrWhiteSpace(key) || key == "$")
-        {
-            return "body";
-        }
-
-        var field = key;
-        if (field.StartsWith("$.", StringComparison.Ordinal))
-        {
-            field = field[2..];
-        }
-        else if (field.StartsWith('$'))
-        {
-            field = field[1..];
-        }
-
-        field = field.TrimStart('.');
-        if (field.Length == 0)
-        {
-            return "body";
-        }
-
-        var segments = field.Split('.');
-        for (var i = 0; i < segments.Length; i++)
-        {
-            var segment = segments[i];
-            if (segment.Length > 0 && char.IsUpper(segment[0]))
-            {
-                segments[i] = char.ToLowerInvariant(segment[0]) + segment[1..];
-            }
-        }
-
-        return string.Join('.', segments);
     }
 }

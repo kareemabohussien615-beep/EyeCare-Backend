@@ -1,5 +1,3 @@
-using System.Text.Json.Serialization;
-
 namespace EyeCare.Api.Common.Responses;
 
 /// <summary>
@@ -12,9 +10,8 @@ public sealed class ApiResponse<T>
     public string Message { get; init; } = string.Empty;
 
     /// <summary>
-    /// Error code. Omitted from success responses.
+    /// Error code. Present (null) on success responses so every contract field is serialized.
     /// </summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Code { get; init; }
 
     public T? Data { get; init; }
